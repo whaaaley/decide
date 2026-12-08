@@ -1,0 +1,8 @@
+version = 1
+name = "Human-readable README"
+
+[[step]]
+saga = "readme"
+
+[[step]]
+saga = "readme-final"
