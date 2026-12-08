@@ -16,7 +16,7 @@ go install github.com/whaaaley/decide@latest
 
 ## Usage
 
-Run decide from the root of a git repository holding `decisions.toml`, `keys.txt` and `unclaimed.txt`.
+Run decide from the folder holding `decisions.toml`, which holds all of decide's configuration as well as the log.
 
 ### Commands
 
@@ -28,26 +28,28 @@ Run decide from the root of a git repository holding `decisions.toml`, `keys.txt
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
   - an unknown command or extra argument: `usage: decide check`;
-  - the folder is not inside a git repository: `decide: not a git repository`;
-  - `decisions.toml`, `keys.txt` or `unclaimed.txt` is missing: `decide: <file> not found`.
+  - `decisions.toml` is missing: `decide: decisions.toml not found`.
 
 ### Guidance for agents
 
 Every run ends with lines for an agent reading the output:
 
 - `hint:` what the result means;
-- `don't:` the shortcut the result tempts;
 - `next:` the command or action to take next.
 
-A failed check prints `don't: add a key to keys.txt or an id to unclaimed.txt to silence a problem`, since only the project's owner widens those files.
+decide names only what to do, never a shortcut to avoid, so a failed check's `next:` says to fix each problem it printed.
 
 ## What it does
 
 ### The log
 
-`decisions.toml` holds one `[[decision]]` table per decision:
+`decisions.toml` opens with three lists, then holds one `[[decision]]` table per decision:
 
 ```toml
+keys = ["code.layout", "code.file_lines"]
+unclaimed = []
+ignore = ["build/**"]
+
 [[decision]]
 id = "D-0058"
 title = "Split the code by area"
@@ -78,12 +80,17 @@ Any amount of free text: the decision, why, and what it rejected.
 
 Any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date` is a problem check reports with its line.
 
-`keys.txt` lists the setting keys `sets`, `caps` and `floors` may use, one per line.
-`unclaimed.txt` lists the ids of decisions allowed to stand without a claim, one per line.
+`keys` lists the setting keys `sets`, `caps` and `floors` may use.
+`unclaimed` lists the ids of decisions allowed to stand without a claim.
+`ignore` lists globs of files no decision governs.
+All three are required arrays of strings, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
+Any other top-level key is a problem.
 
 ### Which files a glob matches
 
-A glob matches the repository's files as `git ls-files --cached --others --exclude-standard` lists them, so tracked files always count and untracked files count unless ignored.
+A glob matches the files under the folder holding `decisions.toml`, at any depth, as paths relative to that folder.
+A `.git` folder is never read, and a file matching any glob in the top-level `ignore` list never counts.
+decide needs no version control.
 `*` matches within one path segment and `**` matches any number of segments.
 
 ### What it checks
@@ -94,8 +101,8 @@ A glob matches the repository's files as `git ls-files --cached --others --exclu
 - a file that is not valid TOML, an unknown key, a value of the wrong type, or a missing required field;
 - an id that is not `D-` and four digits;
 - a regular expression that does not compile;
-- a `sets`, `caps` or `floors` key that is not in `keys.txt`;
-- an active decision with no claim whose id is not in `unclaimed.txt`;
+- a `sets`, `caps` or `floors` key that is not in `keys`;
+- an active decision with no claim whose id is not in `unclaimed`;
 - a glob matching no file;
 - a `supersedes` or `superseded_by` link naming no decision, or one the named decision does not answer with the opposite link;
 - two active decisions that govern a shared file with claims that cannot both hold:
@@ -111,7 +118,7 @@ After its problems, check prints how many active decisions have no claim, since 
 - `src/`: the code, one Go package per area, each with its tests beside it.
 - `scripts/check`: runs the lint and test checks below, and `decisions` checks decide's own log.
 - `chapters/` and `sagas/`: the steps decide is built by.
-- `decisions.toml`, `keys.txt` and `unclaimed.txt`: decide's own decision log.
+- `decisions.toml`: decide's own decision log.
 
 ## Testing instructions
 

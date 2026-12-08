@@ -7,7 +7,7 @@ goal = "Log every decision this work makes in decisions.toml, each with its glob
 check = { gate = "command_succeed", run = "test decisions.toml -nt \"$SAGA_STATE\" && scripts/check decisions" }
 
 [[step]]
-goal = "Show the user every line this work adds to keys.txt and unclaimed.txt, or say it adds none, then run saga advance and wait for the user's sign-off"
+goal = "Show the user every entry this work adds to the keys and unclaimed lists at the top of decisions.toml, or say it adds none, then run saga advance and wait for the user's sign-off"
 # Why: a new key or an unclaimed decision is the one way around decide check, so only the user widens them.
 check = { gate = "user_review" }
 

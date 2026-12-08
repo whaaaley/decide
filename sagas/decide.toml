@@ -40,10 +40,78 @@ goal = "Add a checklist item to PLAN.md's ## Build order as - [ ] decide check: 
 check = { gate = "command_succeed", run = "grep -q '^- \\[ \\] decide check: build check in Go on the signed-off syntax' PLAN.md" }
 
 [[step]]
+id = "lists"
+needs = []
+label = "One config file"
+goal = "Move keys.txt and unclaimed.txt into top-level keys and unclaimed arrays in decisions.toml: log the decision, update README.md's Usage and log format, delete both files, update poc/decide.py, and point chapters/decisions.toml's sign-off and D-0004 at the two lists, until decide's own log checks clean"
+check = { gate = "command_succeed", run = "! test -e keys.txt && ! test -e unclaimed.txt && grep -q \"^keys = \" decisions.toml && grep -q \"^unclaimed = \" decisions.toml && ! grep -q \"keys.txt\" README.md && scripts/check decisions" }
+
+[[step]]
+id = "lists-review"
+needs = ["lists"]
+label = "One log file"
+goal = "Review the move of keys and unclaimed into decisions.toml with the reviewer agent against README.md, poc/decide.py, chapters/decisions.toml and decisions.toml, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "lists-sign-off"
+needs = ["lists-review"]
+label = "One log file"
+goal = "Show the user the new top of decisions.toml and the changed sign-off, then run saga advance and wait for the user's sign-off"
+check = { gate = "user_review" }
+
+[[step]]
+id = "lists-commit"
+needs = ["lists-sign-off"]
+label = "One log file"
+saga = "commit"
+
+[[step]]
+id = "prior-art"
+needs = ["lists-commit"]
+label = "Prior art"
+goal = "Write README.md's ## Prior art section after ## What it does: each tool decide learned from, and which part of decide's design it inspired or what decide does that it does not, covering ADR tools (adr-tools, log4brains, MADR, mcp-adr-analysis-server), pattern checkers (ast-grep, Semgrep, dependency-cruiser, oxlint overrides), plugin manifests (pre-commit, GitHub Actions), gofmt, TOML, and parity; every claim about a tool true to its own docs, read through web fetch, with plain sentences and no selling"
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && grep -q \"^## Prior art\" README.md && grep -q adr-tools README.md && grep -q parity README.md" }
+
+[[step]]
+id = "prior-art-review"
+needs = ["prior-art"]
+label = "Prior art"
+goal = "Review README.md's ## Prior art with the reviewer agent for accuracy against each tool's documentation and decide's design, and for plain tone, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "prior-art-commit"
+needs = ["prior-art-review"]
+label = "Prior art"
+saga = "commit"
+
+[[step]]
 id = "check"
 needs = ["check-scope"]
 label = "decide check"
 saga = "feature"
+
+[[step]]
+id = "readme-chapter"
+needs = ["check"]
+label = "README refine chapter"
+goal = "Write chapters/readme.toml, a reusable chapter that refines README.md section by section, copying parity's sagas/readme.toml and the readme-refactor proposal in its .saga/readme-reflection.md: per section a rewrite as plain documentation from the code, what it covers first, short direct sentences, no selling and no idioms, every fact true to the code, PLAN.md and decisions.toml, gated on that section differing from HEAD; then a reviewer step; then a user sign-off with the section open in Zed; ending with a whole-README review against the source, where a finding in the code goes to TODO.md, and the commit chapter"
+check = { gate = "command_succeed", run = "test chapters/readme.toml -nt \"$SAGA_STATE\" && saga lint chapters/readme.toml >/dev/null && grep -q \"git show HEAD:README.md\" chapters/readme.toml && grep -q user_review chapters/readme.toml" }
+
+[[step]]
+id = "readme-chapter-review"
+needs = ["readme-chapter"]
+label = "README refine chapter"
+goal = "Review chapters/readme.toml with the reviewer agent against parity's sagas/readme.toml and decide's README sections, each step one goal whose gate fails until it is met, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "readme-chapter-sign-off"
+needs = ["readme-chapter-review"]
+label = "README refine chapter"
+goal = "Open chapters/readme.toml in Zed for the user, then run saga advance and wait for the user's sign-off"
+check = { gate = "user_review" }
 
 [[step]]
 id = "seal-scope"

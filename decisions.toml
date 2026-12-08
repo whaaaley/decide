@@ -1,3 +1,7 @@
+keys = ["chapter.loop", "saga.backbone", "code.language"]
+unclaimed = []
+ignore = [".saga/**", "poc/**", "PLAN.md", "TODO.md"]
+
 [[decision]]
 id = "D-0001"
 title = "One feature loop"
@@ -42,10 +46,10 @@ title = "The user widens keys and unclaimed decisions"
 files = ["chapters/decisions.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_pattern = ['keys\.txt and unclaimed\.txt.*\n.*\ncheck = \{ gate = "user_review" \}']
+requires_pattern = ['keys and unclaimed lists.*\n.*\ncheck = \{ gate = "user_review" \}']
 body = """
-Every decisions chapter run holds for the user to sign off on each line added to keys.txt or unclaimed.txt.
-An agent adding its own key or leaving a decision unclaimed is the one way left around decide check, so only the user widens either file.
+Every decisions chapter run holds for the user to sign off on each entry added to the keys and unclaimed lists at the top of decisions.toml.
+An agent adding its own key or leaving a decision unclaimed is the one way left around decide check, so only the user widens either list.
 """
 
 [[decision]]
@@ -93,6 +97,7 @@ title = "Exit codes and guidance lines"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
+superseded_by = "D-0015"
 requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ']
 body = """
 decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with hint:, don't: and next: lines.
@@ -105,6 +110,7 @@ title = "Globs match the files git lists"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
+superseded_by = "D-0014"
 requires_text = ["git ls-files --cached --others --exclude-standard"]
 body = """
 A glob matches the repository's files as git lists them, tracked files plus untracked ones not ignored, never a hand-kept file list.
@@ -138,4 +144,58 @@ body = """
 decide is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/BurntSushi/toml as its one dependency.
 Go's standard library has no TOML parser, and BurntSushi's is the long-standing default with a small surface and a list of undecoded keys for refusing unknown ones.
 pelletier/go-toml v2 was rejected because its speed and options buy nothing for a decision log.
+"""
+
+[[decision]]
+id = "D-0012"
+title = "One log file"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["keys = [", "unclaimed = ["]
+forbids_text = ["keys.txt", "unclaimed.txt"]
+body = """
+The setting keys and the decisions allowed to stand without a claim are top-level keys and unclaimed arrays in decisions.toml, not keys.txt and unclaimed.txt.
+One file holds the whole log, and the two lists sit above the decisions that use them, checked by the same strict schema.
+The sign-off that guarded the two files now covers the two arrays.
+"""
+
+[[decision]]
+id = "D-0013"
+title = "All configuration lives in decisions.toml"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["holds all of decide's configuration"]
+body = """
+Every setting decide reads lives in decisions.toml, beside the log, never in a separate config file or a section of another tool's config.
+One file is the whole of what decide reads, so nothing about a project's decisions hides elsewhere.
+"""
+
+[[decision]]
+id = "D-0014"
+title = "decide needs no version control"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0009"
+requires_text = ["decide needs no version control", "ignore = ["]
+forbids_text = ["git ls-files", "not a git repository"]
+body = """
+A glob matches the files under the folder holding decisions.toml, skipping any .git folder and every file matching a glob in the top-level ignore list, so decide runs in any folder, git repository or not.
+Reading git tied decide to one version control system for no gain, since the ignore list states what to skip as plainly as a .gitignore.
+"""
+
+[[decision]]
+id = "D-0015"
+title = "Exit codes, hint and next"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0008"
+requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ', '^- `hint:` ']
+forbids_text = ["don't:"]
+body = """
+decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line saying what the result means and a next: line saying what to do.
+It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it, and a don't: line comes back only if agents start taking shortcuts.
 """
