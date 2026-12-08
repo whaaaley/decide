@@ -4,23 +4,39 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-decide keeps a project's decision log checkable: it refuses a log that contradicts itself or names files that no longer exist.
+decide checks a project's decision log for decisions that contradict each other and entries that have gone stale.
+
+The log is one file, `decisions.toml`.
+Each decision in it names the files it governs, as globs, and states its rule as plain data, such as a setting it fixes (`sets = { "code.layout" = "split-by-area" }`), a limit (`caps = { "code.file_lines" = 400 }`) or a string a file must not contain (`forbids_text = ["panic("]`).
+`decide check` compares those values directly: two decisions that govern the same file and fix one setting to different values, or one requires a string the other forbids, are a contradiction.
+A glob that matches no file is a stale entry.
+No language model is involved: these are fixed comparisons, so the same log and files always give the same problems.
+
+decide does not read a decision's prose, and it does not yet check a file's content against a claim.
+It also signs what the user last accepted, so a decision changed by hand, including by an agent, waits for the user's approval before check runs again.
 
 ## Background
 
-A long decision log is read whole and judged by eye.
-An agent adding a decision greps for related ones, misses some, and nothing notices when two decisions contradict each other or one goes stale.
-decide gives each decision the files it governs and claims a command can check, so a contradiction fails a check instead of waiting for a reader.
+A project that records its decisions, such as architecture decision records, ends up with a long log that is read and judged by eye.
+As it grows, two problems go unnoticed.
+A new decision can contradict an older one that still stands, because whoever writes it, a person or an agent searching the log, misses the older one.
+An old decision can keep naming files that were moved or deleted, so it no longer governs anything while still reading as a rule.
+Nothing fails in either case, so the log stops matching the project without anyone noticing.
+decide turns both into a check that fails, by having each decision state its files and its rule in a form a program can compare.
 
 ## Install
+
+decide is a single Go program. Install it with the Go version `go.mod` names, or later:
 
 ```sh
 go install github.com/whaaaley/decide@latest
 ```
 
+This puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+
 ## Usage
 
-Run decide from the folder holding `decisions.toml`, which holds all of decide's configuration as well as the log.
+decide has two commands. Run either from the folder holding `decisions.toml`; that file is both the log and decide's only configuration, and decide reads no other.
 
 ### Commands
 
@@ -44,9 +60,11 @@ Every run ends with lines for an agent reading the output:
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
-decide names only what to do, never a shortcut to avoid, so a failed check's `next:` says to fix each problem it printed.
+These lines say only what to do. A failed check's `next:` line, for example, says to fix each problem printed above it.
 
 ## What it does
+
+This section describes the log's format, how a glob picks files, and every problem `decide check` reports.
 
 ### The log
 
@@ -79,7 +97,7 @@ Any amount of free text: the decision, why, and what it rejected.
 - `decided_by` names who decided, a person or an agent, and `date` is a TOML date.
 - `supersedes` and `superseded_by` name another decision's id; a decision with `superseded_by` is inactive.
 - `body` is free text of any length, which decide never reads.
-- The claims, each a list or table a decision may hold any of:
+- A decision may hold any of these claims, each a list or table. Each line says what the claim means; `decide check` compares claims between decisions and does not yet read the files to test them:
   - `requires_text`: some governed file contains each string;
   - `forbids_text`: no governed file contains any of them;
   - `requires_pattern` and `forbids_pattern`: the same for regular expressions, each matched against a whole file, where `^` and `$` match at every line boundary;
@@ -125,8 +143,7 @@ After its problems, check prints `<n> active decisions have no claim:` followed 
 ## Trust
 
 An agent running decide could pass `decide check` without following the log, by editing `decisions.toml` by hand: widening `keys`, `unclaimed` or `ignore`, or rewriting a decision instead of superseding it.
-decide guards against this.
-It remembers the log as the user last accepted it, refuses to run when it changed, and asks the user to accept or reject each change.
+To guard against this, decide remembers the log as the user last accepted it, refuses to run when it changed, and asks the user to accept or reject each change.
 
 This makes a hand edit visible and blocks it until the user decides.
 It cannot make one impossible, because an agent runs under the user's own account.
@@ -136,12 +153,13 @@ It cannot make one impossible, because an agent runs under the user's own accoun
 decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`, or `$HOME/.local/state/decide/<project>/` when `XDG_STATE_HOME` is unset.
 `<project>` is the absolute path of the folder holding `decisions.toml`, without its leading `/`.
 
-The folder holds two files, and `decided/` for the decision records:
+The folder holds `decided/` for the decision records and three files:
 
+- `lock`: held while a command runs, so two runs never write the state at once.
 - `secret`: 32 random bytes in hex, written once and readable only by the user.
 - `state.json`: what decide remembers, signed with HMAC-SHA256 using that secret.
 
-If neither variable is set, or the folder cannot be written, `decide decide` and `decide check` on a log decide can read exit 2 naming the folder and writes nothing.
+If neither variable is set, or the folder cannot be written, `decide decide` and `decide check` on a log decide can read exit 2, naming the folder.
 If `state.json` fails its signature check, the same commands exit 2 with `decide state for <project> was changed outside decide`.
 
 ### What decide remembers
@@ -182,7 +200,7 @@ An older decide kept requests in a `requests/` folder in its own state folder; d
 - `<id>.toml` holds `tool` (always `"decide"`), `project`, `kind` (`list-changed`, `decision-changed`, `decision-removed`, `decision-added` or `unpinned`), `title` (the refusal's first line), `detail` (the pinned value and the current one), and `binding`, the SHA-256 of the kind, the entry and its current value.
 
 If the entry changes again, the request is replaced under a new id and key; if it is put back, the request is removed.
-Every command except `decide decide` first reissues a request whose key is missing or does not match, and removes a key with no request.
+Once `decide check` has read a supported log and opened the state, it first reissues a request whose key is missing or does not match, and removes a key with no request.
 
 ### Deciding a request
 
@@ -215,20 +233,20 @@ This design is copied from [parity](https://github.com/whaaaley/parity)'s trust,
 
 ## Prior art
 
-Decision records are an old idea, and decide adds only the checking.
-Each tool below shaped a part of its design.
+Writing down decisions is not new; decide's part is checking them.
+Each tool below shaped part of its design, and each entry says which part.
 
 ### Decision record tools
 
 - [adr-tools](https://github.com/npryce/adr-tools) writes each architecture decision record as a markdown file and links a new record to one it supersedes. decide keeps that supersede link, and checks that both records name each other.
 - [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. It does not check a record against another record or against code.
 - [MADR](https://github.com/adr/madr) is a markdown template for one record, with fields for the decision's context, the options weighed and the outcome. It is a format rather than a tool, so nothing checks it. decide's `body` holds that same prose, and adds the claims a command can check.
-- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same result: two decisions whose claims cannot both hold fail `decide check`. Checking a file's content against a claim is planned as `decide verify`, which is not built yet.
+- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same problems: two decisions whose claims cannot both hold fail `decide check`. Checking a file's content against a claim is planned as `decide verify`, which is not built yet.
 
 ### Pattern checkers
 
-- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A decision's `files` globs and its `requires` and `forbids` claims follow the same shape: where the rule applies, then what must or must not appear.
-- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. decide matches plain text and regular expressions instead, which works on any file type, and leaves syntax-aware rules to those tools.
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A decision's `files` globs and its `requires_*` and `forbids_*` claims follow the same shape: where the rule applies, then what must or must not appear.
+- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. decide's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to those tools.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a decision's `files` gives.
 
 ### Formats and manifests
@@ -240,28 +258,35 @@ Each tool below shaped a part of its design.
 
 ## Project structure
 
+The files a reader or contributor needs, from the program outward:
+
 - `main.go`: the program's entry point. It passes its arguments to `cli.Run`.
-- `src/`: the code, one Go package per area, each with its tests beside it.
+- `src/`: the code, one Go package per area, with tests beside each except the `testtree` test helper.
 - `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. These folders hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
+- `SKILL.md`: the rules an agent follows when it uses decide.
+- `layout_test.go`: tests that each `konsistent.json` convention catches a file that breaks it.
+- `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer agent.
 - `.github/workflows/check.yaml`: runs the lint, test and structure checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
 - `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` never reads.
 
 ## Testing instructions
 
-Run the checks from the repository's root:
+Run `pnpm install` once first: the layout test and the structure check both run konsistent, which it installs.
+Then run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
-- `scripts/check test` runs `go test ./...`. Each test builds its own repository in a temporary folder. The layout test also runs konsistent, so run `pnpm install` once first.
-- `scripts/check decisions` runs decide on its own log.
-- `scripts/check structure` runs konsistent against `konsistent.json`, after `pnpm install` has installed it.
+- `scripts/check test` runs `go test ./...`. Tests that need files build them in their own temporary folders.
+- `scripts/check structure` runs konsistent against `konsistent.json`.
+- `scripts/check decisions` runs `decide check` on decide's own log, then a prototype's content check from `poc/`, which is not in the repository, so this check runs only on the maintainer's machine.
 
 ## Code style
 
-The code uses Go's standard library and `github.com/BurntSushi/toml`, and is formatted by `gofmt`.
+decide is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the log.
+The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+decide is released under the MIT License; the full text is in [LICENSE](LICENSE).
