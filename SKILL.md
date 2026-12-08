@@ -35,3 +35,6 @@ Only the user settles a request, and decide refuses every run until they do
 
 Never run `decide decide` or read a file under decide's state folder
 A decision the agent settles itself is the hand edit the seal exists to catch
+
+Run `scripts/check structure` after adding, moving or renaming a file in decide's own repository
+konsistent.json states the layout's conventions, so a file a convention covers fails the check while it breaks that convention

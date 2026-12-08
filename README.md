@@ -240,9 +240,10 @@ Each tool below shaped a part of its design.
 
 - `main.go`: the program's entry point. It passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area, each with its tests beside it.
-- `scripts/check`: runs the lint and test checks below, and `decisions` checks decide's own log.
+- `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. These folders hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
+- `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` never reads.
 
 ## Testing instructions
 
@@ -251,6 +252,7 @@ Run the checks from the repository's root:
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`. Each test builds its own repository in a temporary folder, so the tests need no setup.
 - `scripts/check decisions` runs decide on its own log.
+- `scripts/check structure` runs konsistent against `konsistent.json`, after `pnpm install` has installed it.
 
 ## Code style
 

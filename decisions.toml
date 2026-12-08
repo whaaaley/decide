@@ -243,6 +243,7 @@ title = "decide does not enforce which files exist"
 files = ["README.md", "src/**"]
 decided_by = "Dustin"
 date = 2026-12-08
+superseded_by = "D-0021"
 requires_text = ["decide has no claim that a file must exist"]
 forbids_text = ["requires_file"]
 body = """
@@ -265,4 +266,20 @@ A new decision is pinned only once the user accepts it, which is how an agent-ma
 The design and code shape are copied from parity's trust so the two tools behave alike, with one departure: pins are TOML re-encoded with sorted keys rather than JSON, which keeps value types and exact integers.
 The README links parity here because this section copies its behavior, where D-0017 left parity unnamed as a source of hand-copied files.
 Rejected: saga's per-file seal, which suits many files where decide guards one; and sharing parity's trust package now, left open until both copies can be compared.
+"""
+
+[[decision]]
+id = "D-0021"
+title = "decide's own layout is checked by konsistent"
+files = ["README.md", "SKILL.md", "src/**"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0019"
+requires_text = ["decide has no claim that a file must exist", "`konsistent.json`: the repository's layout as [konsistent]", "`scripts/check structure` runs konsistent"]
+forbids_text = ["requires_file"]
+body = """
+decide the tool still has no claim that a file must exist: a glob scopes a decision, and one matching no file is reported as a stale entry.
+decide's own repository now checks its layout with konsistent, from a konsistent.json at the root, so the file tree can be read and checked from one file.
+This replaces D-0019, whose body said decide's repository would not adopt konsistent yet; the user overruled that on 2026-12-08.
+konsistent is pinned in a package.json as the only Node dependency, as crush pins it, and run by scripts/check structure, never through npx.
 """

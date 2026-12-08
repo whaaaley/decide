@@ -189,6 +189,19 @@ label = "konsistent for decide's layout"
 saga = "feature"
 
 [[step]]
+id = "window-requests-plan"
+needs = ["check"]
+label = "Requests in the window"
+goal = "Plan moving decide's requests into saga's unlock folder, <unlock folder>/<project>/decide/ per saga README lines 219 and 558, so the window shows each as an Accept/Reject dialog row and runs decide decide with its code on stdin; keep the secret, state.json and decided/ in decide's own state folder; write it into PLAN.md's ## Seal section, naming saga's message of 2026-12-08 that parity's separate folder is a special case to remove rather than copy"
+check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && grep -q \"saga/unlock\" PLAN.md" }
+
+[[step]]
+id = "window-requests"
+needs = ["check"]
+label = "Requests in the window"
+saga = "feature"
+
+[[step]]
 id = "seal-share"
 needs = ["seal"]
 label = "Tamper-proof seal"
