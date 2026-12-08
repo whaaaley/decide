@@ -15,14 +15,9 @@ case "${1:-}" in
     go test ./...
     ;;
   decisions)
-    # The prototype keeps the log checked until the Go build replaces it.
-    if [ -f main.go ]; then
-      go run . check
-      go run . verify
-    else
-      python3 poc/decide.py check
-      python3 poc/decide.py verify
-    fi
+    # The prototype verifies the log until the Go build has a verify command.
+    go run . check
+    python3 poc/decide.py verify
     ;;
   *)
     echo "usage: scripts/check lint|test|decisions" >&2

@@ -1,5 +1,9 @@
 # decide
 
+[![Release](https://github.com/whaaaley/decide/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/decide/actions/workflows/release.yaml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 decide keeps a project's decision log checkable: it refuses a log that contradicts itself or names files that no longer exist.
 
 ## Background
@@ -28,7 +32,8 @@ Run decide from the folder holding `decisions.toml`, which holds all of decide's
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
   - an unknown command or extra argument: `usage: decide check`;
-  - `decisions.toml` is missing: `decide: decisions.toml not found`.
+  - `decisions.toml` is missing: `decide: decisions.toml not found`;
+  - `version` is missing or not 1: `decide: decisions.toml has version <v>, and this decide reads version 1`.
 
 ### Guidance for agents
 
@@ -43,9 +48,10 @@ decide names only what to do, never a shortcut to avoid, so a failed check's `ne
 
 ### The log
 
-`decisions.toml` opens with three lists, then holds one `[[decision]]` table per decision:
+`decisions.toml` opens with its format version and three lists, then holds one `[[decision]]` table per decision:
 
 ```toml
+version = 1
 keys = ["code.layout", "code.file_lines"]
 unclaimed = []
 ignore = ["build/**"]
@@ -78,12 +84,13 @@ Any amount of free text: the decision, why, and what it rejected.
   - `sets`: a table of setting keys to the value the decision fixes;
   - `caps` and `floors`: a table of setting keys to the number the setting may be at most or at least.
 
-Any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date` is a problem check reports with its line.
+Any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date` is a problem check reports, naming the key and the decision's id where it has one, and the line where TOML gives one.
 
 `keys` lists the setting keys `sets`, `caps` and `floors` may use.
 `unclaimed` lists the ids of decisions allowed to stand without a claim.
 `ignore` lists globs of files no decision governs.
-All three are required arrays of strings, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
+`version` is the log format's version, an integer, which is 1 today; decide refuses a log with any other version or none, exiting 2, so a later format change can tell old logs from new ones.
+The three lists are required arrays of strings, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
 ### Which files a glob matches
@@ -110,7 +117,7 @@ decide needs no version control.
   - a `requires_text` and a `forbids_text` of the same string, or a `requires_pattern` and a `forbids_pattern` of the same expression.
 
 A conflict line names both decisions and every shared file.
-After its problems, check prints how many active decisions have no claim, since only a reader can judge those.
+After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`, since only a reader can judge those; when the log has schema problems, check prints that the count is unknown until they are fixed.
 
 ## Prior art
 
@@ -120,7 +127,8 @@ Each tool below shaped a part of its design.
 ### Decision record tools
 
 - [adr-tools](https://github.com/npryce/adr-tools) writes each architecture decision record as a markdown file and links a new record to one it supersedes. decide keeps that supersede link, and checks that both records name each other.
-- [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. [MADR](https://github.com/adr/madr) is a markdown template for one record. Neither checks a record against another record or against code.
+- [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. It does not check a record against another record or against code.
+- [MADR](https://github.com/adr/madr) is a markdown template for one record, with fields for the decision's context, the options weighed and the outcome. It is a format rather than a tool, so nothing checks it. decide's `body` holds that same prose, and adds the claims a command can check.
 - [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same result: a file that breaks a claim fails the check, and two decisions whose claims cannot both hold fail `decide check`.
 
 ### Pattern checkers
@@ -141,7 +149,7 @@ Each tool below shaped a part of its design.
 - `main.go`: the program's entry point. It passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area, each with its tests beside it.
 - `scripts/check`: runs the lint and test checks below, and `decisions` checks decide's own log.
-- `chapters/` and `sagas/`: the steps decide is built by.
+- `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. These folders hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
 
 ## Testing instructions

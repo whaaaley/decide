@@ -93,6 +93,39 @@ label = "decide check"
 saga = "feature"
 
 [[step]]
+id = "konsistent-plan"
+needs = ["check"]
+label = "File existence and konsistent"
+goal = "Write PLAN.md's ## File existence section deciding whether decide should leave enforcing which files exist to konsistent, the workspace's structural checker: read konsistent's README, config and skill, list each decide claim today that only states a file exists or holds a fixed text, show how konsistent would state the same rule, and weigh keeping decide to decisions and their contradictions against folding file existence into requires_text and globs; recommend one"
+check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && grep -q \"^## File existence\" PLAN.md" }
+
+[[step]]
+id = "konsistent-plan-review"
+needs = ["konsistent-plan"]
+label = "File existence and konsistent"
+goal = "Review PLAN.md's ## File existence with the reviewer agent against konsistent's docs and decide's README and decisions.toml, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "konsistent-sign-off"
+needs = ["konsistent-plan-review"]
+label = "File existence and konsistent"
+goal = "Show the user the ## File existence options and recommendation, then run saga advance and wait for the user's decision"
+check = { gate = "user_review" }
+
+[[step]]
+id = "konsistent-decision"
+needs = ["konsistent-sign-off"]
+label = "File existence and konsistent"
+saga = "decisions"
+
+[[step]]
+id = "konsistent-commit"
+needs = ["konsistent-decision"]
+label = "File existence and konsistent"
+saga = "commit"
+
+[[step]]
 id = "readme-chapter"
 needs = ["check"]
 label = "README refine chapter"
@@ -142,3 +175,23 @@ label = "Tamper-proof seal"
 goal = "Message the saga and parity sessions the seal's approach, its commit hash and one line per place it differs from theirs, asking which differences they would align on, then show the user their replies"
 # Why: keeping one seal across the tools needs each tool to hear where decide's differs.
 check = { gate = "user_review" }
+
+[[step]]
+id = "release"
+needs = ["seal-share"]
+label = "Release workflow"
+goal = "Copy parity's .github/workflows/check.yaml, .github/workflows/release.yaml and scripts/ci/create-release.sh into decide, changing only what names the tool, so a push to main runs scripts/check lint, test and decisions and publishes a tagged release go install can fetch; record each remaining difference from parity's copies and its reason in PLAN.md, and log the release scheme as a decision"
+check = { gate = "command_succeed", run = "test -f .github/workflows/check.yaml && test -f .github/workflows/release.yaml && test -x scripts/ci/create-release.sh && grep -q \"scripts/check decisions\" .github/workflows/check.yaml && diff <(sed s/decide/parity/g scripts/ci/create-release.sh) ../parity/scripts/ci/create-release.sh >/dev/null && scripts/check decisions" }
+
+[[step]]
+id = "release-review"
+needs = ["release"]
+label = "Release workflow"
+goal = "Review decide's workflows and release script with the reviewer agent against parity's copies, flagging every difference without a reason in PLAN.md, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "release-commit"
+needs = ["release-review"]
+label = "Release workflow"
+saga = "commit"

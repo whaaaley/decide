@@ -1,3 +1,4 @@
+version = 1
 keys = ["chapter.loop", "saga.backbone", "code.language"]
 unclaimed = []
 ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
@@ -198,4 +199,40 @@ forbids_text = ["don't:"]
 body = """
 decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line saying what the result means and a next: line saying what to do.
 It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it, and a don't: line comes back only if agents start taking shortcuts.
+"""
+
+[[decision]]
+id = "D-0016"
+title = "An agent skill beside the README"
+files = ["SKILL.md", "chapters/docs.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["name: decide", "Run `decide check` until it exits 0", "Log each decision the work makes as a new `[[decision]]` table", "test README.md -nt \\\"$SAGA_STATE\\\" && test SKILL.md -nt \\\"$SAGA_STATE\\\" && test PLAN.md -nt"]
+body = """
+decide ships SKILL.md, the agent skill for logging decisions and running decide check, written as rules with their reasons and pointing at README.md for the schema rather than restating it.
+Every feature's docs step updates README.md, SKILL.md and PLAN.md together, so the skill never lags the contract.
+"""
+
+[[decision]]
+id = "D-0017"
+title = "decide is developed with saga"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["https://github.com/whaaaley/saga"]
+body = """
+decide is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it describes those folders.
+saga is named because the repository carries its files, where parity is not, since the files copied from parity are copied by hand and carry nothing of parity's.
+"""
+
+[[decision]]
+id = "D-0018"
+title = "The log carries a format version"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["version = 1", "decide refuses a log with any other version"]
+body = """
+decisions.toml opens with version = 1, and decide refuses a log with a missing or different version.
+A versioned format lets a later change to the schema tell old logs from new ones, as saga's files carry version = 1.
 """
