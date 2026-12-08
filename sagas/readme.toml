@@ -3,6 +3,210 @@ name = "Human-readable README"
 
 [[step]]
 saga = "readme"
+id = "c1"
 
 [[step]]
 saga = "readme-final"
+id = "c2"
+
+[[step]]
+label = "README: Introduction"
+goal = "Rewrite the introduction before the first ## heading of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk '/^## /{exit} {print}' .saga/readme-head.md > .saga/readme-before.md && awk '/^## /{exit} {print}' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c3"
+
+[[step]]
+label = "README: Introduction"
+goal = "Review the introduction of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md"
+check = { gate = "agent_review" }
+id = "c4"
+
+[[step]]
+label = "README: Introduction"
+goal = "Reopen README.md in Zed at its introduction, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c5"
+
+[[step]]
+label = "README: Background"
+goal = "Rewrite the Background section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Background' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Background' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c6"
+
+[[step]]
+label = "README: Background"
+goal = "Review the Background section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c7"
+
+[[step]]
+label = "README: Background"
+goal = "Reopen README.md in Zed at the Background section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c8"
+
+[[step]]
+label = "README: Install"
+goal = "Rewrite the Install section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Install' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Install' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c9"
+
+[[step]]
+label = "README: Install"
+goal = "Review the Install section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c10"
+
+[[step]]
+label = "README: Install"
+goal = "Reopen README.md in Zed at the Install section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c11"
+
+[[step]]
+label = "README: Usage"
+goal = "Rewrite the Usage section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Usage' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Usage' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c12"
+
+[[step]]
+label = "README: Usage"
+goal = "Review the Usage section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c13"
+
+[[step]]
+label = "README: Usage"
+goal = "Reopen README.md in Zed at the Usage section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c14"
+
+[[step]]
+label = "README: What it does"
+goal = "Rewrite the What it does section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## What it does' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## What it does' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c15"
+
+[[step]]
+label = "README: What it does"
+goal = "Review the What it does section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c16"
+
+[[step]]
+label = "README: What it does"
+goal = "Reopen README.md in Zed at the What it does section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c17"
+
+[[step]]
+label = "README: Trust"
+goal = "Rewrite the Trust section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Trust' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Trust' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c18"
+
+[[step]]
+label = "README: Trust"
+goal = "Review the Trust section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c19"
+
+[[step]]
+label = "README: Trust"
+goal = "Reopen README.md in Zed at the Trust section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c20"
+
+[[step]]
+label = "README: Prior art"
+goal = "Rewrite the Prior art section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Prior art' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Prior art' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c21"
+
+[[step]]
+label = "README: Prior art"
+goal = "Review the Prior art section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c22"
+
+[[step]]
+label = "README: Prior art"
+goal = "Reopen README.md in Zed at the Prior art section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c23"
+
+[[step]]
+label = "README: Project structure"
+goal = "Rewrite the Project structure section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Project structure' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Project structure' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c24"
+
+[[step]]
+label = "README: Project structure"
+goal = "Review the Project structure section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c25"
+
+[[step]]
+label = "README: Project structure"
+goal = "Reopen README.md in Zed at the Project structure section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c26"
+
+[[step]]
+label = "README: Testing instructions"
+goal = "Rewrite the Testing instructions section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Testing instructions' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Testing instructions' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c27"
+
+[[step]]
+label = "README: Testing instructions"
+goal = "Review the Testing instructions section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c28"
+
+[[step]]
+label = "README: Testing instructions"
+goal = "Reopen README.md in Zed at the Testing instructions section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c29"
+
+[[step]]
+label = "README: Code style"
+goal = "Rewrite the Code style section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## Code style' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## Code style' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c30"
+
+[[step]]
+label = "README: Code style"
+goal = "Review the Code style section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c31"
+
+[[step]]
+label = "README: Code style"
+goal = "Reopen README.md in Zed at the Code style section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c32"
+
+[[step]]
+label = "README: License"
+goal = "Rewrite the License section of README.md as plain documentation a person reads once, from the code rather than memory: what it covers first, short direct sentences, no selling, no idioms, no workspace-private material, every fact true to the code, PLAN.md and decisions.toml, each mention of another section linked to its heading; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "git show HEAD:README.md > .saga/readme-head.md && awk -v s='## License' '$0==s{f=1;print;next} /^## /{f=0} f' .saga/readme-head.md > .saga/readme-before.md && awk -v s='## License' '$0==s{f=1;print;next} /^## /{f=0} f' README.md > .saga/readme-after.md && test -s .saga/readme-after.md && test README.md -nt \"$SAGA_STATE\" && ! cmp -s .saga/readme-before.md .saga/readme-after.md" }
+id = "c33"
+
+[[step]]
+label = "README: License"
+goal = "Review the License section of README.md with the reviewer agent against the code: any sentence a newcomer reads twice, any sales tone or idiom, any claim the code does not back; fix each README finding and mark it with saga resolve until it comes back clean, recording a finding where the code is wrong in TODO.md rather than documenting around it"
+check = { gate = "agent_review" }
+id = "c34"
+
+[[step]]
+label = "README: License"
+goal = "Reopen README.md in Zed at the License section, then run saga advance and wait for the user to read it and sign off in the window"
+check = { gate = "user_review" }
+id = "c35"
+
+[[step]]
+saga = "readme-final"
+id = "c36"

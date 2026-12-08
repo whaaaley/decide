@@ -141,8 +141,8 @@ The folder holds two files, and `decided/` for the decision records:
 - `secret`: 32 random bytes in hex, written once and readable only by the user.
 - `state.json`: what decide remembers, signed with HMAC-SHA256 using that secret.
 
-If neither variable is set, or the folder cannot be written, every command exits 2 naming the folder and writes nothing.
-If `state.json` fails its signature check, every command exits 2 with `decide state for <project> was changed outside decide`.
+If neither variable is set, or the folder cannot be written, `decide decide` and `decide check` on a log decide can read exit 2 naming the folder and writes nothing.
+If `state.json` fails its signature check, the same commands exit 2 with `decide state for <project> was changed outside decide`.
 
 ### What decide remembers
 
@@ -156,7 +156,7 @@ Each pin is the entry re-encoded as TOML with sorted keys, so `1`, `1.0` and `"1
 
 ### When decide refuses
 
-Before anything else, every command except `decide decide` compares the log with its pins.
+Once the log parses and passes its schema, `decide check` compares it with its pins before checking anything else.
 A difference refuses with exit 2, naming the first changed entry in the order `keys`, `unclaimed`, `ignore`, then decisions by id:
 
 - `decisions.toml: keys changed outside decide`, and the same for `unclaimed` and `ignore`;
@@ -223,7 +223,7 @@ Each tool below shaped a part of its design.
 - [adr-tools](https://github.com/npryce/adr-tools) writes each architecture decision record as a markdown file and links a new record to one it supersedes. decide keeps that supersede link, and checks that both records name each other.
 - [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. It does not check a record against another record or against code.
 - [MADR](https://github.com/adr/madr) is a markdown template for one record, with fields for the decision's context, the options weighed and the outcome. It is a format rather than a tool, so nothing checks it. decide's `body` holds that same prose, and adds the claims a command can check.
-- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same result: a file that breaks a claim fails the check, and two decisions whose claims cannot both hold fail `decide check`.
+- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same result: two decisions whose claims cannot both hold fail `decide check`. Checking a file's content against a claim is planned as `decide verify`, which is not built yet.
 
 ### Pattern checkers
 
@@ -254,7 +254,7 @@ Each tool below shaped a part of its design.
 Run the checks from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
-- `scripts/check test` runs `go test ./...`. Each test builds its own repository in a temporary folder, so the tests need no setup.
+- `scripts/check test` runs `go test ./...`. Each test builds its own repository in a temporary folder. The layout test also runs konsistent, so run `pnpm install` once first.
 - `scripts/check decisions` runs decide on its own log.
 - `scripts/check structure` runs konsistent against `konsistent.json`, after `pnpm install` has installed it.
 
