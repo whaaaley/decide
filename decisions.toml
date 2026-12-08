@@ -1,6 +1,6 @@
 keys = ["chapter.loop", "saga.backbone", "code.language"]
 unclaimed = []
-ignore = [".saga/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
 
 [[decision]]
 id = "D-0001"
@@ -182,7 +182,7 @@ supersedes = "D-0009"
 requires_text = ["decide needs no version control", "ignore = ["]
 forbids_text = ["git ls-files", "not a git repository"]
 body = """
-A glob matches the files under the folder holding decisions.toml, skipping any .git folder and every file matching a glob in the top-level ignore list, so decide runs in any folder, git repository or not.
+A glob matches the files under the folder holding decisions.toml, skipping every file matching a glob in the top-level ignore list, with no folder skipped by name, so decide runs in any folder, git repository or not, and a project lists .git/** in ignore itself.
 Reading git tied decide to one version control system for no gain, since the ignore list states what to skip as plainly as a .gitignore.
 """
 

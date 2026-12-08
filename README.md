@@ -89,7 +89,7 @@ Any other top-level key is a problem.
 ### Which files a glob matches
 
 A glob matches the files under the folder holding `decisions.toml`, at any depth, as paths relative to that folder.
-A `.git` folder is never read, and a file matching any glob in the top-level `ignore` list never counts.
+A file matching any glob in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 decide needs no version control.
 `*` matches within one path segment and `**` matches any number of segments.
 
@@ -111,6 +111,30 @@ decide needs no version control.
 
 A conflict line names both decisions and every shared file.
 After its problems, check prints how many active decisions have no claim, since only a reader can judge those.
+
+## Prior art
+
+Decision records are an old idea, and decide adds only the checking.
+Each tool below shaped a part of its design.
+
+### Decision record tools
+
+- [adr-tools](https://github.com/npryce/adr-tools) writes each architecture decision record as a markdown file and links a new record to one it supersedes. decide keeps that supersede link, and checks that both records name each other.
+- [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. [MADR](https://github.com/adr/madr) is a markdown template for one record. Neither checks a record against another record or against code.
+- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same result: a file that breaks a claim fails the check, and two decisions whose claims cannot both hold fail `decide check`.
+
+### Pattern checkers
+
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A decision's `files` globs and its `requires` and `forbids` claims follow the same shape: where the rule applies, then what must or must not appear.
+- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. decide matches plain text and regular expressions instead, which works on any file type, and leaves syntax-aware rules to those tools.
+- [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a decision's `files` gives.
+
+### Formats and manifests
+
+- [TOML](https://toml.io/) holds the log, for its multi-line strings, its dates and numbers, and parsers that refuse a malformed file.
+- [pre-commit](https://pre-commit.com/) hooks are declared by `id`, `name` and `entry` in a manifest another project references. decide is meant to be run the same way, as a command any harness calls, with no knowledge of the harness.
+- [GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax) declares an action's `name`, inputs and how it runs in an `action.yml` that a workflow references with `uses:`. decide needs no such manifest, since a harness calls it as a plain command, but follows the same idea of a tool that plugs into a runner it knows nothing about.
+- `gofmt -l` lists files that differ from the one accepted form and exits without changing them. `decide check` reports problems the same way and never rewrites the log.
 
 ## Project structure
 
