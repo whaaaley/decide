@@ -236,3 +236,18 @@ body = """
 decisions.toml opens with version = 1, and decide refuses a log with a missing or different version.
 A versioned format lets a later change to the schema tell old logs from new ones, as saga's files carry version = 1.
 """
+
+[[decision]]
+id = "D-0019"
+title = "decide does not enforce which files exist"
+files = ["README.md", "src/**"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["decide has no claim that a file must exist"]
+forbids_text = ["requires_file"]
+body = """
+decide checks decisions against each other and against file content; it has no claim kind that requires a file to exist; its globs scope a decision, and a glob matching no file is reported as a stale entry, not as a missing file.
+Which files a folder must hold is a structural checker's job, such as konsistent's path templates and haveFiles, which apply a rule to every folder a template matches.
+Rejected: a requires_file claim, which grows decide into a structural checker one claim kind at a time, and running or reading konsistent from decide, which ties decide to another tool and a second config file against D-0013.
+decide's own repository does not adopt konsistent now, since its layout is small and the README states it.
+"""

@@ -98,6 +98,7 @@ Any other top-level key is a problem.
 A glob matches the files under the folder holding `decisions.toml`, at any depth, as paths relative to that folder.
 A file matching any glob in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 decide needs no version control.
+decide has no claim that a file must exist: a glob scopes a decision, and one matching no file is reported only as a stale entry, so which files a folder holds is left to a structural checker such as konsistent.
 `*` matches within one path segment and `**` matches any number of segments.
 
 ### What it checks
