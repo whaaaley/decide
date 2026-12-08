@@ -21,7 +21,7 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 	if len(args) != 1 || args[0] != "check" {
 		return refusal(stdout, usage, "decide takes check, or decide with a request id, accept or reject, and --key", "run decide check")
 	}
-	log, problems, err := decisions.Load(dir)
+	log, problems, text, err := decisions.Load(dir)
 	var refused decisions.Refusal
 	if errors.As(err, &refused) {
 		return refusal(stdout, refused.Message, "decide could not read the log", "fix what the line above names, then run decide check again")
@@ -30,7 +30,7 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 		return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
 	}
 	if len(problems) == 0 || !strings.HasPrefix(problems[0], decisions.FileName+": ") {
-		current, err := currentValues(dir)
+		current, err := currentValues(text)
 		if err != nil {
 			return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
 		}

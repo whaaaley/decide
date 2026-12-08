@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -54,10 +55,10 @@ func encode(value any) (string, error) {
 	return out.String(), nil
 }
 
-// The log's pinnable entries and their encoded values: each list, and each decision by id.
-func currentValues(dir string) (map[string]string, error) {
+// The log's pinnable entries and their encoded values, from the same bytes check reads: each list, and each decision by id.
+func currentValues(text []byte) (map[string]string, error) {
 	raw := map[string]any{}
-	if _, err := toml.DecodeFile(filepath.Join(dir, decisions.FileName), &raw); err != nil {
+	if _, err := toml.Decode(string(text), &raw); err != nil {
 		return nil, err
 	}
 	values := map[string]any{}
@@ -275,7 +276,11 @@ func runDecide(root, stateHome string, args []string, stdin io.Reader, stdout io
 	if !store.KeyMatches(id, key) {
 		return refuse(fmt.Sprintf("that key is not request %s's", id))
 	}
-	current, err := currentValues(root)
+	text, err := os.ReadFile(filepath.Join(root, decisions.FileName))
+	if err != nil {
+		return refuse("decide: " + err.Error())
+	}
+	current, err := currentValues(text)
 	if err != nil {
 		return refuse("decide: " + err.Error())
 	}

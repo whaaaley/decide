@@ -67,22 +67,22 @@ var fields = map[string]bool{
 
 var required = []string{"id", "title", "files", "decided_by", "date"}
 
-// Reads the log in dir, returning it with every schema problem found, or a Refusal.
-func Load(dir string) (Log, []string, error) {
+// Reads the log in dir once, returning it with every schema problem found and the bytes it read, or a Refusal.
+func Load(dir string) (Log, []string, []byte, error) {
 	text, err := os.ReadFile(filepath.Join(dir, FileName))
 	if errors.Is(err, os.ErrNotExist) {
-		return Log{}, nil, Refusal{"decide: " + FileName + " not found"}
+		return Log{}, nil, text, Refusal{"decide: " + FileName + " not found"}
 	}
 	if err != nil {
-		return Log{}, nil, err
+		return Log{}, nil, text, err
 	}
 	raw := map[string]any{}
 	if _, err := toml.Decode(string(text), &raw); err != nil {
 		var parseError toml.ParseError
 		if errors.As(err, &parseError) {
-			return Log{}, []string{fmt.Sprintf("%s: line %d: %s", FileName, parseError.Position.Line, parseError.Message)}, nil
+			return Log{}, []string{fmt.Sprintf("%s: line %d: %s", FileName, parseError.Position.Line, parseError.Message)}, text, nil
 		}
-		return Log{}, []string{FileName + ": " + err.Error()}, nil
+		return Log{}, []string{FileName + ": " + err.Error()}, text, nil
 	}
 	version, isInt := raw["version"].(int64)
 	if !isInt || version != Version {
@@ -90,7 +90,7 @@ func Load(dir string) (Log, []string, error) {
 		if value, present := raw["version"]; present {
 			shown = fmt.Sprintf("%#v", value)
 		}
-		return Log{}, nil, Refusal{fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shown, Version)}
+		return Log{}, nil, text, Refusal{fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shown, Version)}
 	}
 	var problems []string
 	for _, key := range sortedKeys(raw) {
@@ -109,7 +109,7 @@ func Load(dir string) (Log, []string, error) {
 	for index, table := range tables {
 		log.Decisions = append(log.Decisions, readDecision(index, table, &problems))
 	}
-	return log, problems, nil
+	return log, problems, text, nil
 }
 
 func topList(raw map[string]any, key string, problems *[]string) []string {
