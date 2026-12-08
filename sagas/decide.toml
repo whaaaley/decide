@@ -202,6 +202,40 @@ label = "Requests in the window"
 saga = "feature"
 
 [[step]]
+id = "early-request-folder"
+needs = ["check"]
+label = "Requests in the window"
+goal = "Ask the user in the window: the request-folder change in src/trust/trust.go and src/cli/seal_test.go was written ahead of its step, to break the deadlock where this chapter's decision step waited on a request only that change could show; Accept keeps it for this chapter's tests, implementation, reviews and commit to take up, and Reject means undo it and settle the request from the command line; run saga advance and wait for the answer"
+check = { gate = "user_review" }
+
+[[step]]
+id = "konsistent-chapter"
+needs = ["check"]
+label = "konsistent chapter"
+goal = "Write chapters/konsistent.toml, a reusable chapter that keeps a project's konsistent.json in step with its file tree after a change: a step that reads the konsistent skill and updates or adds a convention for each file, folder or naming pattern the change introduced, derived from at least three parallel entries or the user's direction, gated on scripts/check structure and on the project's layout test, which proves each convention rejects a deliberate violation; then a reviewer step against the konsistent skill and the real tree; include it in chapters/feature.toml before the commit chapter"
+check = { gate = "command_succeed", run = "test chapters/konsistent.toml -nt \"$SAGA_STATE\" && saga lint chapters/konsistent.toml >/dev/null && grep -q \"scripts/check structure\" chapters/konsistent.toml && grep -q \"konsistent\" chapters/feature.toml" }
+
+[[step]]
+id = "konsistent-chapter-review"
+needs = ["konsistent-chapter"]
+label = "konsistent chapter"
+goal = "Review chapters/konsistent.toml and its place in chapters/feature.toml with the reviewer agent against the konsistent skill, decide's konsistent.json and layout_test.go, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "konsistent-chapter-sign-off"
+needs = ["konsistent-chapter-review"]
+label = "konsistent chapter"
+goal = "Open chapters/konsistent.toml and chapters/feature.toml in Zed for the user, then run saga advance and wait for the user's sign-off in the window"
+check = { gate = "user_review" }
+
+[[step]]
+id = "konsistent-chapter-commit"
+needs = ["konsistent-chapter-sign-off"]
+label = "konsistent chapter"
+saga = "commit"
+
+[[step]]
 id = "seal-share"
 needs = ["seal"]
 label = "Tamper-proof seal"

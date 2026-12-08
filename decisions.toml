@@ -283,3 +283,17 @@ decide's own repository now checks its layout with konsistent, from a konsistent
 This replaces D-0019, whose body said decide's repository would not adopt konsistent yet; the user overruled that on 2026-12-08.
 konsistent is pinned in a package.json as the only Node dependency, as crush pins it, and run by scripts/check structure, never through npx.
 """
+
+[[decision]]
+id = "D-0022"
+title = "Requests live in saga's unlock folder"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["`$XDG_STATE_HOME/saga/unlock/<project>/decide/`", "decide writes the same files whether or not a window reads them"]
+body = """
+decide writes each request's key and description to saga's unlock folder under <project>/decide/, where saga's window reads any tool's requests and shows each as an Accept and Reject dialog, as the user asked.
+The secret, the signed state and the decision records stay in decide's own state folder.
+Rejected: keeping requests in decide's own folder as parity does, which saga's window reads only as a special case its maintainers plan to remove.
+decide still needs no saga: it writes the same files whether or not a window reads them, and decide decide settles a request from the command line.
+"""

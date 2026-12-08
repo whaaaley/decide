@@ -74,7 +74,8 @@ func Open(root, stateHome string) (*Store, error) {
 		return nil, errors.New("XDG_STATE_HOME and HOME are both unset, so decide has no state folder")
 	}
 	project := strings.TrimPrefix(root, "/")
-	store := &Store{root: root, folder: filepath.Join(stateHome, "decide", project), requests: filepath.Join(stateHome, "decide", project, "requests")}
+	// Requests go to saga's unlock folder, where its window reads any tool's requests; the rest stays in decide's own folder.
+	store := &Store{root: root, folder: filepath.Join(stateHome, "decide", project), requests: filepath.Join(stateHome, "saga", "unlock", project, "decide")}
 	for _, folder := range []string{filepath.Join(store.folder, "decided"), store.requests} {
 		if err := os.MkdirAll(folder, 0o700); err != nil {
 			return nil, fmt.Errorf("decide cannot write its state folder %s: %w", store.folder, err)
@@ -92,6 +93,11 @@ func Open(root, stateHome string) (*Store, error) {
 	store.lock = lock
 
 	if err := store.load(); err != nil {
+		store.Close()
+		return nil, err
+	}
+	// An older decide kept requests in its own folder, where no window reads them and no record names them now; it goes only under the lock and once the state verifies.
+	if err := os.RemoveAll(filepath.Join(store.folder, "requests")); err != nil {
 		store.Close()
 		return nil, err
 	}

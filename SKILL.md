@@ -33,7 +33,7 @@ Exit 1 lists every contradiction, stale glob, malformed field and unknown key st
 Wait for the user when decide refuses with `waits on the user` or `changed outside decide`, reporting the request id it names
 Only the user settles a request, and decide refuses every run until they do
 
-Never run `decide decide` or read a file under decide's state folder
+Never run `decide decide`, or read a file under decide's state folder or a `.key` in its request folder, unless the user directs it
 A decision the agent settles itself is the hand edit the seal exists to catch
 
 Run `scripts/check structure` after adding, moving or renaming a file in decide's own repository

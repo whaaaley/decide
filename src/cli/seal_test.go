@@ -41,10 +41,15 @@ func (at place) folder() string {
 	return filepath.Join(at.state, "decide", strings.TrimPrefix(at.root, "/"))
 }
 
+// The request folder in saga's unlock folder, where the window reads them.
+func (at place) requestFolder() string {
+	return filepath.Join(at.state, "saga", "unlock", strings.TrimPrefix(at.root, "/"), "decide")
+}
+
 // Lists the open requests, reading each one's key the way a front end would.
 func (at place) requests(t *testing.T) []request {
 	t.Helper()
-	names, _ := filepath.Glob(filepath.Join(at.folder(), "requests", "*.toml"))
+	names, _ := filepath.Glob(filepath.Join(at.requestFolder(), "*.toml"))
 	var found []request
 	for _, name := range names {
 		var fields struct {
@@ -55,7 +60,7 @@ func (at place) requests(t *testing.T) []request {
 			t.Fatal(err)
 		}
 		id := strings.TrimSuffix(filepath.Base(name), ".toml")
-		key, err := os.ReadFile(filepath.Join(at.folder(), "requests", id+".key"))
+		key, err := os.ReadFile(filepath.Join(at.requestFolder(), id+".key"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -203,6 +208,37 @@ func TestSealChanges(t *testing.T) {
 		expect(t, code, out, 0)
 		if found := at.requests(t); len(found) != 0 {
 			t.Fatalf("requests still open: %v", found)
+		}
+	})
+}
+
+func TestSealRequestFolder(t *testing.T) {
+	t.Run("writes requests to saga's unlock folder, not decide's own state folder", func(t *testing.T) {
+		at := project(t, logWith(claimed))
+
+		at.run(t, "", "check")
+
+		at.only(t)
+		if _, err := os.Stat(filepath.Join(at.folder(), "requests")); err == nil {
+			t.Fatal("decide made a requests folder in its own state folder")
+		}
+	})
+
+	t.Run("removes requests an older decide left in its own state folder", func(t *testing.T) {
+		at := pinnedProject(t, claimed)
+		old := filepath.Join(at.folder(), "requests")
+		if err := os.MkdirAll(old, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(old, "0123456789abcdef.key"), []byte("k\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "", "check")
+
+		expect(t, code, out, 0)
+		if _, err := os.Stat(old); err == nil {
+			t.Fatal("the old requests folder is still there")
 		}
 	})
 }

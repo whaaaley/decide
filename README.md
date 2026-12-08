@@ -136,7 +136,7 @@ It cannot make one impossible, because an agent runs under the user's own accoun
 decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`, or `$HOME/.local/state/decide/<project>/` when `XDG_STATE_HOME` is unset.
 `<project>` is the absolute path of the folder holding `decisions.toml`, without its leading `/`.
 
-The folder holds two files:
+The folder holds two files, and `decided/` for the decision records:
 
 - `secret`: 32 random bytes in hex, written once and readable only by the user.
 - `state.json`: what decide remembers, signed with HMAC-SHA256 using that secret.
@@ -174,7 +174,9 @@ Accepting it pins the log as it stands, so neither a first run nor a deleted sta
 ### Requests
 
 Each changed or new entry raises one request, except a value the user already rejected, which keeps refusing without a new request.
-A request is two files in the state folder's `requests/` folder, `<id>.key` and `<id>.toml`, each written to a temporary name and renamed into place.
+A request is two files, `<id>.key` and `<id>.toml`, in the request folder `$XDG_STATE_HOME/saga/unlock/<project>/decide/`, or `$HOME/.local/state/saga/unlock/<project>/decide/` when that variable is unset, each written to a temporary name and renamed into place.
+That is the folder where [saga](https://github.com/whaaaley/saga)'s window reads any tool's requests, so each shows there as an Accept and Reject row; decide writes the same files whether or not a window reads them.
+An older decide kept requests in a `requests/` folder in its own state folder; decide removes that folder, since no record names those requests now.
 
 - `<id>.key` holds the request's key, one line of 32 random hex digits; the state keeps only its SHA-256.
 - `<id>.toml` holds `tool` (always `"decide"`), `project`, `kind` (`list-changed`, `decision-changed`, `decision-removed`, `decision-added` or `unpinned`), `title` (the refusal's first line), `detail` (the pinned value and the current one), and `binding`, the SHA-256 of the kind, the entry and its current value.
@@ -207,7 +209,7 @@ If decide stops between writing the record and acting on it, the next command ot
 
 An agent runs as the user, so no file can keep a key from it.
 A front end that passes a code can compare each record's `window` with the codes it issued.
-The agent's harness can deny reading `requests/*.key` under decide's state folder and running `decide decide`; the user adds these rules, and decide never writes them.
+The agent's harness can deny reading `*.key` in the request folder and running `decide decide`; the user adds these rules, and decide never writes them.
 
 This design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows one knows the other.
 
