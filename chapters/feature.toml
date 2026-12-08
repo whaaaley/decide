@@ -11,4 +11,7 @@ saga = "decisions"
 saga = "tdd"
 
 [[step]]
+saga = "konsistent"
+
+[[step]]
 saga = "commit"

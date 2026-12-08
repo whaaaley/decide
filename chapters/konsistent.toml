@@ -1,0 +1,12 @@
+version = 1
+name = "Layout"
+
+[[step]]
+goal = "Read the konsistent skill, then update konsistent.json for each file, folder or naming pattern this work added, moved or renamed: extend the convention that covers it, or add one derived from at least three parallel entries or from the user's direction, never from one entry; for each new or changed convention add a case to the layout test that breaks it in a complete fixture and expects that convention's violation"
+# Why: a layout rule written from one file encodes an outlier, and a rule no fixture breaks may match nothing and pass silently.
+check = { gate = "command_succeed", run = "scripts/check structure && go test -run TestLayout . && scripts/check lint" }
+
+[[step]]
+goal = "Review konsistent.json and the layout test with the reviewer agent against the konsistent skill and the real file tree: every new path is covered by a convention or deliberately left out, and each convention has a fixture that breaks it; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: a second reader catches a new folder no convention names, which the check alone passes.
+check = { gate = "agent_review" }

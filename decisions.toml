@@ -9,6 +9,7 @@ title = "One feature loop"
 files = ["chapters/*.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
+superseded_by = "D-0023"
 sets = { "chapter.loop" = "docs-decisions-tests-implementation-commit" }
 requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[step\]\]\nsaga = "tdd"\n\n\[\[step\]\]\nsaga = "commit"$']
 body = """
@@ -296,4 +297,18 @@ decide writes each request's key and description to saga's unlock folder under <
 The secret, the signed state and the decision records stay in decide's own state folder.
 Rejected: keeping requests in decide's own folder as parity does, which saga's window reads only as a special case its maintainers plan to remove.
 decide still needs no saga: it writes the same files whether or not a window reads them, and decide decide settles a request from the command line.
+"""
+
+[[decision]]
+id = "D-0023"
+title = "The feature loop keeps the layout check current"
+files = ["chapters/*.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0001"
+sets = { "chapter.loop" = "docs-decisions-tests-implementation-layout-commit" }
+requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[step\]\]\nsaga = "tdd"\n\n\[\[step\]\]\nsaga = "konsistent"\n\n\[\[step\]\]\nsaga = "commit"$']
+body = """
+A feature runs docs, decisions, tests and implementation, then the konsistent chapter, then the commit, so konsistent.json follows every change to the file tree before it is committed.
+This replaces D-0001's loop, which had no layout step; the user asked for a konsistent chapter on 2026-12-08 after adopting konsistent in D-0021.
 """
