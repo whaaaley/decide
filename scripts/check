@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "${1:-}" in
+  lint)
+    unformatted=$(gofmt -l .)
+    if [ -n "$unformatted" ]; then
+      echo "gofmt would change:" >&2
+      echo "$unformatted" >&2
+      exit 1
+    fi
+    go vet ./...
+    ;;
+  test)
+    go test ./...
+    ;;
+  decisions)
+    # The prototype keeps the log checked until the Go build replaces it.
+    if [ -f main.go ]; then
+      go run . check
+      go run . verify
+    else
+      node poc/decide.mjs check
+      node poc/decide.mjs verify
+    fi
+    ;;
+  *)
+    echo "usage: scripts/check lint|test|decisions" >&2
+    exit 2
+    ;;
+esac

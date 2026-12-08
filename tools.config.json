@@ -1,0 +1,6 @@
+{
+  "saga": {
+    "round_cap": 10,
+    "agent_review": "sh scripts/review --agent codex"
+  }
+}
