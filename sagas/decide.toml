@@ -2,66 +2,75 @@ version = 1
 name = "decide"
 
 [[step]]
-id = "library-decisions"
+id = "syntax-rewrite"
 needs = []
-label = "Chapter library"
-goal = "Log in decisions.md every decision the saga and its chapters make, starting from sagas/build.toml and chapters/feature.toml as drafted: the loop order docs, decisions, tests, implementation, commit; Codex as the only reviewer and no build agent; the user sign-off on keys.txt and unclaimed.txt; each with a glob over chapters/*.toml, sagas/*.toml or tools.config.json, at least one claim and a by: line, until decide finds the log consistent and the files follow it"
-check = { gate = "command_succeed", run = "test decisions.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+label = "Log syntax"
+goal = "Log TOML as the chosen syntax, with what it rejected, and supersede D-0007 to allow github.com/BurntSushi/toml as the one dependency; rewrite README.md's log format and decisions.md into decisions.toml as PLAN.md's Log syntax section and the TOML sign-off settle it, removing decisions.md; and move the prototype to read decisions.toml, until decide's own log checks clean"
+# Why: decide's own log is the first one written in the syntax, so the prototype proves it parses before Go is written.
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && test decisions.toml -nt \"$SAGA_STATE\" && ! test -e decisions.md && scripts/check decisions" }
 
 [[step]]
-id = "library-decisions-widen"
-needs = ["library-decisions"]
-label = "Chapter library"
-goal = "Leave keys.txt and unclaimed.txt untouched, or hold here for the user to sign off on each line added"
-check = { gate = "command_succeed", run = "! test keys.txt -nt \"$SAGA_STATE\" && ! test unclaimed.txt -nt \"$SAGA_STATE\"" }
-
-[[step]]
-id = "library-decisions-review"
-needs = ["library-decisions-widen"]
-label = "Chapter library"
-goal = "Review decisions.md with the reviewer agent, checking each claim states its decision rather than filler and that none contradicts PLAN.md, fixing each finding and marking it with saga resolve, until it comes back clean"
+id = "syntax-rewrite-review"
+needs = ["syntax-rewrite"]
+label = "Log syntax"
+goal = "Review the rewritten README.md and decisions.toml with the reviewer agent against the signed-off syntax, fixing each finding and marking it with saga resolve, until it comes back clean"
+# Why: a second reader catches a decision whose meaning changed in the rewrite.
 check = { gate = "agent_review" }
 
 [[step]]
-id = "library"
-needs = []
-label = "Chapter library"
-goal = "Split chapters/feature.toml into reusable chapters, docs (README.md and PLAN.md with a review loop), decisions (decisions.md checked by decide with the keys.txt and unclaimed.txt sign-off and a review loop), tdd (failing tests, review, implementation, review), and commit, then compose feature from them and write tweak and bugfix from the same pieces, each step one goal with a gate that fails until it is met and a # Why: comment"
-# Why: every later chapter plugs these in, so each must exist and lint before the backbone builds on it.
-check = { gate = "command_succeed", run = "for c in docs decisions tdd commit feature tweak bugfix; do test chapters/$c.toml -nt \"$SAGA_STATE\" && saga lint chapters/$c.toml >/dev/null || exit 1; done" }
-
-[[step]]
-id = "library-review"
-needs = ["library"]
-label = "Chapter library"
-goal = "Review every chapter in chapters/ with the reviewer agent, each step one goal whose gate fails until that goal is met, fixing each finding and marking it with saga resolve, until it comes back clean"
-# Why: a second reader catches a gate that would pass before its goal is met, which every later chapter would inherit.
-check = { gate = "agent_review" }
-
-[[step]]
-id = "library-sign-off"
-needs = ["library-review"]
-label = "Chapter library"
-goal = "Show the user each chapter in chapters/, then run saga advance and wait for the user's sign-off"
-# Why: the chapters plan all of the user's later work, so the user decides they are the plan they want.
+id = "syntax-keys"
+needs = ["syntax-rewrite-review"]
+label = "Log syntax"
+goal = "Show the user every line keys.txt and unclaimed.txt hold that the user has not signed off, chapter.loop, saga.backbone and code.language among them, then run saga advance and wait for the user's sign-off"
+# Why: the earlier mtime gate let keys through unseen, so each one gets the user's sign-off before it is committed.
 check = { gate = "user_review" }
 
 [[step]]
-id = "library-commit"
-needs = ["library-sign-off"]
-label = "Chapter library"
+id = "syntax-commit"
+needs = ["syntax-keys"]
+label = "Log syntax"
 saga = "commit"
 
 [[step]]
 id = "check-scope"
-needs = ["library-commit"]
+needs = ["syntax-commit"]
 label = "decide check"
-goal = "Add a checklist item to PLAN.md's ## Build order as - [ ] decide check: port the prototype's check to Go with parity's layout (main.go, src/<area>/, tests beside the code with trees built in t.TempDir()), exit codes 0, 1 and 2, hint/don't/next guidance, files from git ls-files and several claims per decision"
+goal = "Add a checklist item to PLAN.md's ## Build order as - [ ] decide check: build check in Go on the signed-off syntax with parity's layout (main.go, src/<area>/, tests beside the code with trees built in t.TempDir()), exit codes 0, 1 and 2, hint/don't/next guidance, files from git ls-files and several claims per decision"
 # Why: the build order names the work the feature chapter's docs step writes up.
-check = { gate = "command_succeed", run = "grep -q '^- \\[ \\] decide check:' PLAN.md" }
+check = { gate = "command_succeed", run = "grep -q '^- \\[ \\] decide check: build check in Go on the signed-off syntax' PLAN.md" }
 
 [[step]]
 id = "check"
 needs = ["check-scope"]
 label = "decide check"
 saga = "feature"
+
+[[step]]
+id = "seal-scope"
+needs = ["check"]
+label = "Tamper-proof seal"
+goal = "Read the tamper-proof seal in parity and saga, their code, README trust sections and decisions, and .notes/0303_decide-seal-research.md, then write PLAN.md's ## Seal section mapping each part of decide's seal, what it protects (keys.txt, unclaimed.txt, the decision log), where its state lives and how the user signs off, to the matching file and function in parity or saga, copying their strategy and code shape, and add - [ ] Tamper-proof seal: to the build order"
+# Why: one seal strategy across the tools needs decide's mapped to theirs before it is built.
+check = { gate = "command_succeed", run = "grep -q '^## Seal' PLAN.md && grep -q '^- \\[ \\] Tamper-proof seal:' PLAN.md" }
+
+[[step]]
+id = "seal-scope-review"
+needs = ["seal-scope"]
+label = "Tamper-proof seal"
+goal = "Review PLAN.md's ## Seal section with the reviewer agent against parity's and saga's seal code, flagging every place decide departs from their strategy or code shape without a stated reason, fixing each finding and marking it with saga resolve, until it comes back clean"
+# Why: a second reader catches a departure from the shared seal that nobody chose.
+check = { gate = "agent_review" }
+
+[[step]]
+id = "seal"
+needs = ["seal-scope-review"]
+label = "Tamper-proof seal"
+saga = "feature"
+
+[[step]]
+id = "seal-share"
+needs = ["seal"]
+label = "Tamper-proof seal"
+goal = "Message the saga and parity sessions the seal's approach, its commit hash and one line per place it differs from theirs, asking which differences they would align on, then show the user their replies"
+# Why: keeping one seal across the tools needs each tool to hear where decide's differs.
+check = { gate = "user_review" }

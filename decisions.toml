@@ -1,0 +1,141 @@
+[[decision]]
+id = "D-0001"
+title = "One feature loop"
+files = ["chapters/*.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+sets = { "chapter.loop" = "docs-decisions-tests-implementation-commit" }
+requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[step\]\]\nsaga = "tdd"\n\n\[\[step\]\]\nsaga = "commit"$']
+body = """
+A feature runs as one loop: update README.md and PLAN.md, log its decisions, write failing tests, implement, then commit, with a reviewer loop after each of the first four.
+The docs are the contract the decisions, tests and code answer to, so they change first, and every stage a command cannot judge gets a second reader.
+"""
+
+[[decision]]
+id = "D-0002"
+title = "Codex is the only reviewer"
+files = ["tools.config.json"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["--agent codex"]
+forbids_text = ["agent_build"]
+body = """
+Codex is the only reviewer, and no build agent runs: the working agent builds every step itself.
+A builder agent costs more context than it saves, and one reviewer kept to one session per saga keeps its verdicts consistent.
+"""
+
+[[decision]]
+id = "D-0003"
+title = "No build gates"
+files = ["chapters/*.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+forbids_text = ["agent_build"]
+body = """
+No chapter holds a build gate, so no step hands its work to a builder agent.
+The working agent builds, matching D-0002.
+"""
+
+[[decision]]
+id = "D-0004"
+title = "The user widens keys and unclaimed decisions"
+files = ["chapters/decisions.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_pattern = ['keys\.txt and unclaimed\.txt.*\n.*\ncheck = \{ gate = "user_review" \}']
+body = """
+Every decisions chapter run holds for the user to sign off on each line added to keys.txt or unclaimed.txt.
+An agent adding its own key or leaving a decision unclaimed is the one way left around decide check, so only the user widens either file.
+"""
+
+[[decision]]
+id = "D-0005"
+title = "One backbone saga"
+files = ["sagas/decide.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+sets = { "saga.backbone" = "decide" }
+requires_pattern = ['^name = "decide"$']
+body = """
+decide is built through one long-lived backbone saga, grown with saga add, whose first chapters build the reusable chapter library the rest plugs into.
+One backbone keeps every piece of work in one ordered, checked history, where a saga per task scatters it.
+"""
+
+[[decision]]
+id = "D-0006"
+title = "One commit per piece of work"
+files = ["chapters/commit.toml"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["together as one commit", "git commit -o"]
+body = """
+Each piece of work lands as one commit of its docs, decisions, tests and code, made only at its commit step.
+A docs, test or code commit alone records a step nobody can use apart from the others.
+"""
+
+[[decision]]
+id = "D-0007"
+title = "Go with the standard library"
+files = ["scripts/check"]
+decided_by = "Dustin"
+date = 2026-12-08
+superseded_by = "D-0011"
+sets = { "code.language" = "go" }
+requires_text = ["gofmt -l .", "go vet ./..."]
+body = """
+decide is written in Go with only the standard library, formatted by gofmt and checked by go vet, never Rust.
+A command-line tool whose code stays dead simple leans on the formatter rather than style choices, and shares parity's toolchain.
+"""
+
+[[decision]]
+id = "D-0008"
+title = "Exit codes and guidance lines"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ']
+body = """
+decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with hint:, don't: and next: lines.
+A saga gate reads the exit code, and an agent reads the guidance lines, as with parity.
+"""
+
+[[decision]]
+id = "D-0009"
+title = "Globs match the files git lists"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["git ls-files --cached --others --exclude-standard"]
+body = """
+A glob matches the repository's files as git lists them, tracked files plus untracked ones not ignored, never a hand-kept file list.
+A file list goes stale the moment a file moves, which is the staleness decide exists to catch.
+"""
+
+[[decision]]
+id = "D-0010"
+title = "The log is TOML"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["decisions.toml", "[[decision]]"]
+forbids_text = ["decisions.md"]
+body = """
+The decision log is decisions.toml, one [[decision]] table per decision, decoded into fixed types with every unknown key refused.
+Multi-line strings carry the body, commands and data, and dates, lists and numbers keep their types.
+Markdown with a label block was rejected because its free body needed a custom parser and rules for every heading, fence and label-like line, and plain key lines because they read as one undivided block in a viewer.
+"""
+
+[[decision]]
+id = "D-0011"
+title = "Go with the standard library and one TOML parser"
+files = ["scripts/check"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0007"
+sets = { "code.language" = "go" }
+requires_text = ["gofmt -l .", "go vet ./..."]
+body = """
+decide is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/BurntSushi/toml as its one dependency.
+Go's standard library has no TOML parser, and BurntSushi's is the long-standing default with a small surface and a list of undecoded keys for refusing unknown ones.
+pelletier/go-toml v2 was rejected because its speed and options buy nothing for a decision log.
+"""
