@@ -36,7 +36,7 @@ This puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on 
 
 ## Usage
 
-decide has two commands. Run either from the folder holding `decisions.toml`; that file is both the log and decide's only configuration, and decide reads no other.
+decide has two commands. Run either from the folder holding `decisions.toml`, which holds all of decide's configuration as well as the log; decide reads no other file for settings.
 
 ### Commands
 
@@ -266,7 +266,6 @@ The files a reader or contributor needs, from the program outward:
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. These folders hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
 - `SKILL.md`: the rules an agent follows when it uses decide.
-- `layout_test.go`: tests that each `konsistent.json` convention catches a file that breaks it.
 - `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer agent.
 - `.github/workflows/check.yaml`: runs the lint, test and structure checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
@@ -274,12 +273,11 @@ The files a reader or contributor needs, from the program outward:
 
 ## Testing instructions
 
-Run `pnpm install` once first: the layout test and the structure check both run konsistent, which it installs.
-Then run each check from the repository's root:
+Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`. Tests that need files build them in their own temporary folders.
-- `scripts/check structure` runs konsistent against `konsistent.json`.
+- `scripts/check structure` runs konsistent against `konsistent.json`. It is the only check that needs Node: run `pnpm install` once first to install konsistent.
 - `scripts/check decisions` runs `decide check` on decide's own log, then a prototype's content check from `poc/`, which is not in the repository, so this check runs only on the maintainer's machine.
 
 ## Code style

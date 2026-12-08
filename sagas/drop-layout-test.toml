@@ -1,0 +1,24 @@
+version = 1
+name = "Drop the layout test"
+
+[[step]]
+label = "Probe instead of test"
+goal = "Trash layout_test.go with gio trash; rewrite chapters/konsistent.toml so a new or changed convention is proven by a throwaway fixture that breaks it, shown failing under konsistent and then deleted, with no permanent test; update README.md's Project structure and Testing instructions so go test needs only Go and pnpm install is needed only for scripts/check structure; and drop any konsistent.json entry that names layout_test.go"
+# Why: the user chose on 2026-12-08 that go test should not need Node, and the konsistent skill asks only that a rule be proven when it is added.
+check = { gate = "command_succeed", run = "test ! -e layout_test.go && ! grep -q TestLayout chapters/konsistent.toml && ! grep -q layout_test README.md konsistent.json && grep -q fixture chapters/konsistent.toml && saga lint chapters/konsistent.toml >/dev/null && go test ./... && scripts/check lint && scripts/check structure && scripts/check decisions" }
+id = "c1"
+
+[[step]]
+goal = "Review the change with the reviewer agent: the konsistent chapter still proves every new convention catches a violation, nothing still runs or names the layout test, and the README's testing steps match scripts/check; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c2"
+
+[[step]]
+label = "Probe instead of test"
+goal = "Open chapters/konsistent.toml and README.md in Zed at the changed lines, list what changed in chat, then run saga advance and wait for the user to sign off in the window"
+check = { gate = "user_review" }
+id = "c4"
+
+[[step]]
+saga = "commit"
+id = "c3"
