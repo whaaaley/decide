@@ -251,3 +251,18 @@ Which files a folder must hold is a structural checker's job, such as konsistent
 Rejected: a requires_file claim, which grows decide into a structural checker one claim kind at a time, and running or reading konsistent from decide, which ties decide to another tool and a second config file against D-0013.
 decide's own repository does not adopt konsistent now, since its layout is small and the README states it.
 """
+
+[[decision]]
+id = "D-0020"
+title = "A tamper-proof seal copied from parity's trust"
+files = ["README.md", "SKILL.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["decide decide <id> accept|reject --key <k>", "decide never pins on trust", "copied from [parity](https://github.com/whaaaley/parity)'s trust", "Never run `decide decide`", "signed with HMAC-SHA256", "`keys`, `unclaimed` and `ignore`, each as one entry", "each decision, as `decision <id>`", "re-encoded as TOML with sorted keys", "decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`"]
+body = """
+decide pins keys, unclaimed, ignore and each decision in signed state outside the project, refuses every command but decide decide while the log differs from its pins, and raises one request per changed or new entry that only the user settles with decide decide.
+A new decision is pinned only once the user accepts it, which is how an agent-made decision reaches the user under any harness.
+The design and code shape are copied from parity's trust so the two tools behave alike, with one departure: pins are TOML re-encoded with sorted keys rather than JSON, which keeps value types and exact integers.
+The README links parity here because this section copies its behavior, where D-0017 left parity unnamed as a source of hand-copied files.
+Rejected: saga's per-file seal, which suits many files where decide guards one; and sharing parity's trust package now, left open until both copies can be compared.
+"""

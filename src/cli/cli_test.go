@@ -1,11 +1,8 @@
 package cli
 
 import (
-	"bytes"
 	"strings"
 	"testing"
-
-	"github.com/whaaaley/decide/src/testtree"
 )
 
 const header = `version = 1
@@ -14,13 +11,16 @@ unclaimed = []
 ignore = []
 `
 
-// Runs decide in a new folder holding the given files, returning its exit code and output.
+// Runs decide in a new folder holding the given files, after the user accepts the log as first written, returning its exit code and output.
 func run(t *testing.T, files map[string]string, args ...string) (int, string) {
 	t.Helper()
-	root := testtree.With(t, files)
-	var out bytes.Buffer
-	code := Run(args, root, &out)
-	return code, out.String()
+	at := project(t, files)
+	if code, _ := at.run(t, "", "check"); code == 2 {
+		for _, request := range at.requests(t) {
+			at.run(t, "", "decide", request.id, "accept", "--key", request.key)
+		}
+	}
+	return at.run(t, "", args...)
 }
 
 // Builds a log from the header and the given decision tables, beside the files they govern.
@@ -88,19 +88,19 @@ func TestRefusals(t *testing.T) {
 	t.Run("refuses an unknown command with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith(), "list")
 
-		expect(t, code, out, 2, "usage: decide check")
+		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses no command with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith())
 
-		expect(t, code, out, 2, "usage: decide check")
+		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses an extra argument with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith(), "check", "now")
 
-		expect(t, code, out, 2, "usage: decide check")
+		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {

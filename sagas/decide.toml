@@ -169,6 +169,26 @@ label = "Tamper-proof seal"
 saga = "feature"
 
 [[step]]
+id = "konsistent-adopt"
+needs = ["check"]
+label = "konsistent for decide's layout"
+goal = "Plan adopting konsistent in decide's repository, the user's decision of 2026-12-08 so the layout can be read at a glance: write PLAN.md's ## Layout check section naming the conventions decide's layout already follows (main.go, src/<area>/ with tests beside the code, scripts/, chapters/, sagas/, decisions.toml), how konsistent is run in a Go repository without npx, and where its check joins scripts/check and CI; update the README and SKILL.md where they state the layout"
+check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && grep -q \"^## Layout check\" PLAN.md" }
+
+[[step]]
+id = "konsistent-adopt-review"
+needs = ["konsistent-adopt"]
+label = "konsistent for decide's layout"
+goal = "Review PLAN.md's ## Layout check with the reviewer agent against konsistent's docs and decide's files, fixing each finding and marking it with saga resolve, until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "konsistent-feature"
+needs = ["konsistent-adopt-review"]
+label = "konsistent for decide's layout"
+saga = "feature"
+
+[[step]]
 id = "seal-share"
 needs = ["seal"]
 label = "Tamper-proof seal"

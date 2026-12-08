@@ -25,13 +25,15 @@ Run decide from the folder holding `decisions.toml`, which holds all of decide's
 ### Commands
 
 - `decide check` reads the log and exits 1 on any problem listed under [What it checks](#what-it-checks), printing one line per problem.
+- `decide decide <id> accept|reject --key <k>` settles a request, as [Deciding a request](#deciding-a-request) describes; only the user runs it.
 
 ### Exit codes and refusals
 
-- `0`: the log is consistent.
+- `0`: for `decide check`, the log is consistent; for `decide decide`, the request was settled, though others may still wait.
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
-  - an unknown command or extra argument: `usage: decide check`;
+  - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k>`;
+  - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
   - `version` is missing or not 1: `decide: decisions.toml has version <v>, and this decide reads version 1`.
 
@@ -119,6 +121,95 @@ decide has no claim that a file must exist: a glob scopes a decision, and one ma
 
 A conflict line names both decisions and every shared file.
 After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`, since only a reader can judge those; when the log has schema problems, check prints that the count is unknown until they are fixed.
+
+## Trust
+
+An agent running decide could pass `decide check` without following the log, by editing `decisions.toml` by hand: widening `keys`, `unclaimed` or `ignore`, or rewriting a decision instead of superseding it.
+decide guards against this.
+It remembers the log as the user last accepted it, refuses to run when it changed, and asks the user to accept or reject each change.
+
+This makes a hand edit visible and blocks it until the user decides.
+It cannot make one impossible, because an agent runs under the user's own account.
+
+### Where decide keeps its state
+
+decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`, or `$HOME/.local/state/decide/<project>/` when `XDG_STATE_HOME` is unset.
+`<project>` is the absolute path of the folder holding `decisions.toml`, without its leading `/`.
+
+The folder holds two files:
+
+- `secret`: 32 random bytes in hex, written once and readable only by the user.
+- `state.json`: what decide remembers, signed with HMAC-SHA256 using that secret.
+
+If neither variable is set, or the folder cannot be written, every command exits 2 naming the folder and writes nothing.
+If `state.json` fails its signature check, every command exits 2 with `decide state for <project> was changed outside decide`.
+
+### What decide remembers
+
+`state.json` records one pin per entry:
+
+- `keys`, `unclaimed` and `ignore`, each as one entry;
+- each decision, as `decision <id>`, holding its whole table.
+
+Each pin is the entry re-encoded as TOML with sorted keys, so `1`, `1.0` and `"1"` pin differently and every integer stays exact.
+`version` has no pin, since `decide check` refuses any other value.
+
+### When decide refuses
+
+Before anything else, every command except `decide decide` compares the log with its pins.
+A difference refuses with exit 2, naming the first changed entry in the order `keys`, `unclaimed`, `ignore`, then decisions by id:
+
+- `decisions.toml: keys changed outside decide`, and the same for `unclaimed` and `ignore`;
+- `decisions.toml: decision D-0007 changed outside decide`, or `removed outside decide`;
+- `decisions.toml: decision D-0020 is new and waits on the user`.
+
+A new decision is how an agent-made decision reaches the user: it is pinned only once the user accepts it.
+The refusal ends with `next: wait for the user's decision on request <id>`.
+Putting a changed entry back the way it was pinned clears the refusal with nothing to press.
+
+On a log decide has not seen before, or whose state folder was deleted, nothing is pinned yet.
+decide never pins on trust: it exits 2 with `decide state for <project> is not pinned yet`, writes the `secret` if it is missing, and raises one request of kind `unpinned` showing every entry.
+Accepting it pins the log as it stands, so neither a first run nor a deleted state folder can pin an edit unseen.
+
+### Requests
+
+Each changed or new entry raises one request, except a value the user already rejected, which keeps refusing without a new request.
+A request is two files in the state folder's `requests/` folder, `<id>.key` and `<id>.toml`, each written to a temporary name and renamed into place.
+
+- `<id>.key` holds the request's key, one line of 32 random hex digits; the state keeps only its SHA-256.
+- `<id>.toml` holds `tool` (always `"decide"`), `project`, `kind` (`list-changed`, `decision-changed`, `decision-removed`, `decision-added` or `unpinned`), `title` (the refusal's first line), `detail` (the pinned value and the current one), and `binding`, the SHA-256 of the kind, the entry and its current value.
+
+If the entry changes again, the request is replaced under a new id and key; if it is put back, the request is removed.
+Every command except `decide decide` first reissues a request whose key is missing or does not match, and removes a key with no request.
+
+### Deciding a request
+
+The user settles a request from the folder holding `decisions.toml`:
+
+```sh
+decide decide <id> accept|reject --key <k>
+```
+
+`<k>` is the line in `<id>.key`.
+An agent never runs `decide decide`.
+
+1. It takes decide's lock on the state folder.
+2. It checks the key: a wrong key exits 2 with `that key is not request <id>'s`, and a request whose entry changed since exits 2 with `request <id> is stale: a newer request replaces it`.
+3. It reads an optional code from standard input, one line of hex digits of at most 128 bytes that a front end may pass; anything longer or not hex exits 2 with `the code on standard input must be hex digits, at most 128`.
+4. It writes the decision as a signed record, `decided/<id>.toml`, holding the code as `window`, before acting on it.
+5. It acts once, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
+
+Accept pins the entry's current value.
+Reject pins nothing, and the entry keeps refusing with `next: put <entry> back as pinned` until it is put back; the rejection is forgotten once the entry is pinned to another value.
+If decide stops between writing the record and acting on it, the next command other than `decide decide`, such as `decide check`, finishes the decision, so a crash never loses or repeats one.
+
+### Keeping agents out
+
+An agent runs as the user, so no file can keep a key from it.
+A front end that passes a code can compare each record's `window` with the codes it issued.
+The agent's harness can deny reading `requests/*.key` under decide's state folder and running `decide decide`; the user adds these rules, and decide never writes them.
+
+This design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows one knows the other.
 
 ## Prior art
 
