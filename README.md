@@ -245,6 +245,8 @@ Each tool below shaped a part of its design.
 - `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. These folders hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
+- `.github/workflows/check.yaml`: runs the lint, test and structure checks on every pull request and before each release.
+- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
 - `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` never reads.
 
 ## Testing instructions

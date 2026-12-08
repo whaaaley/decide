@@ -251,6 +251,46 @@ goal = "Copy parity's .github/workflows/check.yaml, .github/workflows/release.ya
 check = { gate = "command_succeed", run = "test -f .github/workflows/check.yaml && test -f .github/workflows/release.yaml && test -x scripts/ci/create-release.sh && grep -q \"scripts/check decisions\" .github/workflows/check.yaml && diff <(sed s/decide/parity/g scripts/ci/create-release.sh) ../parity/scripts/ci/create-release.sh >/dev/null && scripts/check decisions" }
 
 [[step]]
+id = "release-copy-local-log"
+needs = ["check"]
+label = "Release workflow"
+goal = "Copy parity's .github/workflows/check.yaml, .github/workflows/release.yaml and scripts/ci/create-release.sh into decide, adding only the Node setup and structure step konsistent needs; CI runs lint, test and structure but not scripts/check decisions, since the seal has no pins on a CI machine and the user chose on 2026-12-08 to check the log locally only"
+check = { gate = "command_succeed", run = "test -f .github/workflows/check.yaml && test -f .github/workflows/release.yaml && test -x scripts/ci/create-release.sh && ! grep -q \"scripts/check decisions\" .github/workflows/check.yaml && grep -q \"scripts/check structure\" .github/workflows/check.yaml && diff <(sed s/decide/parity/g scripts/ci/create-release.sh) ../parity/scripts/ci/create-release.sh >/dev/null && scripts/check decisions" }
+
+[[step]]
+id = "release-review-2"
+needs = ["release-copy-local-log"]
+label = "Release workflow"
+goal = "Review decide's workflows and release script with the reviewer agent against parity's copies, flagging every difference other than the Node setup, the structure step and leaving out scripts/check decisions; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "release-commit-2"
+needs = ["release-review-2"]
+label = "Release workflow"
+saga = "commit"
+
+[[step]]
+id = "release-copy-sh"
+needs = ["check"]
+label = "Release workflow"
+goal = "Copy parity's .github/workflows/check.yaml, .github/workflows/release.yaml and scripts/ci/create-release.sh into decide, adding only the Node setup and structure step konsistent needs; CI runs lint, test and structure but not scripts/check decisions, since the seal has no pins on a CI machine and the user chose on 2026-12-08 to check the log locally only"
+check = { gate = "command_succeed", run = "test -f .github/workflows/check.yaml && test -f .github/workflows/release.yaml && test -x scripts/ci/create-release.sh && ! grep -q \"scripts/check decisions\" .github/workflows/check.yaml && grep -q \"scripts/check structure\" .github/workflows/check.yaml && sed s/decide/parity/g scripts/ci/create-release.sh | diff - ../parity/scripts/ci/create-release.sh >/dev/null && scripts/check decisions" }
+
+[[step]]
+id = "release-review-3"
+needs = ["release-copy-sh"]
+label = "Release workflow"
+goal = "Review decide's workflows and release script with the reviewer agent against parity's copies, flagging every difference other than the Node setup, the structure step and leaving out scripts/check decisions; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+id = "release-commit-3"
+needs = ["release-review-3"]
+label = "Release workflow"
+saga = "commit"
+
+[[step]]
 id = "release-review"
 needs = ["release"]
 label = "Release workflow"
@@ -262,3 +302,17 @@ id = "release-commit"
 needs = ["release-review"]
 label = "Release workflow"
 saga = "commit"
+
+[[step]]
+id = "ask-request-folder"
+needs = ["check"]
+label = "Questions from parity"
+goal = "Ask the user in the window which one rule decide and parity share for where requests live: Accept keeps every tool's requests in saga's unlock folder, as decide does under D-0022, and parity moves there; Reject puts each tool's requests back in its own state folder, with saga's window watching each; parity raised this on 2026-12-08 against its decision 26; run saga advance and wait for the answer"
+check = { gate = "user_review" }
+
+[[step]]
+id = "ask-decide-output"
+needs = ["check"]
+label = "Questions from parity"
+goal = "Ask the user in the window whether a successful decide decide prints only its result line, as parity does since the window runs it and no agent reads the guidance: Accept drops its hint and next lines through a tweak chapter and a new decision, Reject keeps them as the README states every run ends; run saga advance and wait for the answer"
+check = { gate = "user_review" }
