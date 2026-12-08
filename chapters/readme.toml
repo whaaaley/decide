@@ -1,0 +1,7 @@
+version = 1
+name = "README refine"
+
+[[step]]
+goal = "Add a rewrite, review and sign-off for each part of README.md, in the README's order, with saga add after this chapter's entry and before the readme-final chapter that follows it: first the three Introduction lines of chapters/readme-section.template as they are, then its three section lines for each ## heading, replacing {section} with the heading's text and {heading} with the whole heading line; show the user the list of parts added"
+# Why: a rewrite, review and sign-off per part keeps each review small enough for the user to read one part at a time, and saga cannot insert inside an included chapter, so the steps go after it.
+check = { gate = "user_review" }

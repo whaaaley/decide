@@ -1,0 +1,10 @@
+version = 1
+name = "README final review"
+
+[[step]]
+goal = "Review the whole README.md with the reviewer agent against the source: every command, message, file path, limit and behavior it states must match the code, and every section must read clearly; fix each README finding, mark it with saga resolve, and loop until it comes back clean, recording a finding where the code is wrong in TODO.md"
+# Why: per-section reviews read one section at a time and miss mismatches across sections, and a section edited after its review goes unreviewed until this pass.
+check = { gate = "agent_review" }
+
+[[step]]
+saga = "commit"
