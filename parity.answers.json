@@ -31,17 +31,88 @@
   },
   "sagas": {
     "files": {
-      "chapters/docs.toml": {
-        "6b51bded5318": [
+      "chapters/design-refine.toml": {
+        "file": [
           {
-            "why": "parity takes decide's docs gate, which updates README, SKILL and PLAN together per decision D-0016",
+            "why": "parity takes this generic chapter or saga unchanged, settled in parity batch 3",
             "verdict": "reference"
           }
-        ],
-        "d716d9eaf842": [
+        ]
+      },
+      "chapters/readme.toml": {
+        "file": [
           {
-            "why": "parity takes decide's docs gate, which updates README, SKILL and PLAN together per decision D-0016",
+            "why": "parity takes this generic chapter or saga unchanged, settled in parity batch 3",
             "verdict": "reference"
+          }
+        ]
+      },
+      "sagas/align-decide.toml": {
+        "file": [
+          {
+            "why": "parity's record of landing decide's batches and its chapter cleanup",
+            "verdict": "project",
+            "behavior": "parity receives and lands changes decide's comparison sends it"
+          }
+        ]
+      },
+      "sagas/build.toml": {
+        "file": [
+          {
+            "why": "decide's build plan: its milestones, prototype migration and commands",
+            "verdict": "project",
+            "behavior": "decide builds its own CLI commands and verify plan"
+          }
+        ]
+      },
+      "sagas/chapters-pass.toml": {
+        "file": [
+          {
+            "why": "parity's record of landing decide's batches and its chapter cleanup",
+            "verdict": "project",
+            "behavior": "parity receives and lands changes decide's comparison sends it"
+          }
+        ]
+      },
+      "sagas/decide.toml": {
+        "file": [
+          {
+            "why": "decide's backbone saga, kept by decision D-0005",
+            "verdict": "project",
+            "behavior": "decide grows its own build through one backbone saga"
+          }
+        ]
+      },
+      "sagas/parity.toml": {
+        "file": [
+          {
+            "why": "parity takes this generic chapter or saga unchanged, settled in parity batch 3",
+            "verdict": "reference"
+          }
+        ]
+      },
+      "sagas/publish.toml": {
+        "file": [
+          {
+            "why": "parity takes this generic chapter or saga unchanged, settled in parity batch 3",
+            "verdict": "reference"
+          }
+        ]
+      },
+      "sagas/readme.toml": {
+        "file": [
+          {
+            "why": "parity takes this generic chapter or saga unchanged, settled in parity batch 3",
+            "verdict": "reference"
+          }
+        ]
+      },
+      "sagas/reusable.toml": {
+        "file": [
+          {
+            "why": "decide's record of making its own sagas and chapters reusable",
+            "verdict": "project",
+            "behavior": "decide's cleanup names decide's own kept sagas"
           }
         ]
       }
