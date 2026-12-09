@@ -1,7 +1,0 @@
-version = 1
-name = "Readable README"
-
-[[step]]
-id = "readme"
-label = "Readable README"
-saga = "readme-readable"

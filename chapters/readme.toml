@@ -1,7 +1,22 @@
 version = 1
-name = "README refine"
+name = "README"
 
 [[step]]
-goal = "Add a rewrite, review and sign-off for each part of README.md, in the README's order, with saga add after this chapter's entry and before the readme-final chapter that follows it: first the three Introduction lines of chapters/readme-section.template as they are, then its three section lines for each ## heading, replacing {section} with the heading's text and {heading} with the whole heading line; show the user the list of parts added"
-# Why: a rewrite, review and sign-off per part keeps each review small enough for the user to read one part at a time, and saga cannot insert inside an included chapter, so the steps go after it.
-check = { gate = "user_review" }
+goal = "Read ~/work/tooling/parity/README.md in full as the model, then rewrite README.md for a first-time reader who has never heard of decide, saga or decision logs, in the order they need it: what decide is and why, a short example, install and a first run, then detail; define every term before use, use realistic examples, one sentence per line, short direct sentences, no selling and no idioms; name each subject instead of a pronoun or 'one' the reader must look back for, and use the exact verb for what decide does, such as lists, reads, reports or refuses; keep every fact, command and documented behavior true to the code, and keep decide's decisions passing"
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+
+[[step]]
+goal = "Review README.md with the reviewer agent as a first-time reader, against the code and parity's README: any sentence read twice, any term used before it is explained, any pronoun or 'one' that needs looking back, any verb vaguer than what the code does, any sales tone, and any fact lost against git show HEAD:README.md; fix each finding and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Update SKILL.md to match README.md and the code in the same plain, precise wording: every command, field, operator, refusal and rule an agent needs is current, and nothing the README no longer says remains"
+check = { gate = "command_succeed", run = "test SKILL.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+
+[[step]]
+goal = "Review README.md and SKILL.md together with the reviewer agent against the code: they agree with each other and with the code, a first-time reader understands the README, an agent following SKILL.md alone uses decide correctly, and every subject and verb is precise; fix each finding in either file and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Commit README.md, SKILL.md and any decisions.toml change as one commit with git commit -o"
+check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md decisions.toml" }
