@@ -7,8 +7,8 @@
 decide checks a project's decision log for decisions that contradict each other and entries that have gone stale.
 
 The log is one file, `decisions.toml`.
-Each decision in it names the files it governs, as globs, and states its rule as plain data, such as a setting it fixes (`sets = { "code.layout" = "split-by-area" }`), a limit (`caps = { "code.file_lines" = 400 }`) or a string a file must not contain (`forbids_text = ["panic("]`).
-`decide check` compares those values directly: two decisions that govern the same file and fix one setting to different values, or one requires a string the other forbids, are a contradiction.
+Each decision in it names the files it governs, as globs, and states its rule as plain data, such as a setting it fixes (`{ key = "code.layout", op = "=", value = "split-by-area" }`), a limit (`{ key = "code.file_lines", op = "<=", value = 400 }`) or a string a file must not contain (`{ op = "not contains", value = "panic(" }`).
+`decide check` compares those rules directly: rules on one key that no single value satisfies, on a file their decisions share or across the project for a project-wide key, or a string one decision requires and another forbids, are a contradiction.
 A glob that matches no file is a stale entry.
 No language model is involved: these are fixed comparisons, so the same log and files always give the same problems.
 
@@ -51,7 +51,7 @@ decide has two commands. Run either from the folder holding `decisions.toml`, wh
   - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k>`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
-  - `version` is missing or not 1: `decide: decisions.toml has version <v>, and this decide reads version 1`.
+  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`, adding for version 1 that `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
 
 ### Guidance for agents
 
@@ -69,24 +69,30 @@ This section describes the log's format, how a glob picks files, and every probl
 
 ### The log
 
-`decisions.toml` opens with its format version and three lists, then holds one `[[decision]]` table per decision:
+`decisions.toml` opens with its format version, two lists and a `[keys]` table, then holds one `[[decision]]` table per decision:
 
 ```toml
-version = 1
-keys = ["code.layout", "code.file_lines"]
+version = 2
 unclaimed = []
 ignore = ["build/**"]
+
+[keys]
+"code.layout" = { scope = "project", values = ["split-by-area", "one-file"] }
+"code.file_lines" = { scope = "file" }
 
 [[decision]]
 id = "D-0058"
 title = "Split the code by area"
 files = ["src/**"]
+except = ["src/generated/**"]
 decided_by = "Dustin"
 date = 2026-12-04
 supersedes = "D-0007"
-sets = { "code.layout" = "split-by-area" }
-caps = { "code.file_lines" = 400 }
-forbids_text = ["panic("]
+rules = [
+  { key = "code.layout", op = "=", value = "split-by-area" },
+  { key = "code.file_lines", op = "<=", value = 400 },
+]
+claims = [{ op = "not contains", value = "panic(" }]
 body = """
 Any amount of free text: the decision, why, and what it rejected.
 """
@@ -94,25 +100,71 @@ Any amount of free text: the decision, why, and what it rejected.
 
 - `id` is `D-` and four digits, unique in the log.
 - `title` names the decision in a few words.
-- `files` lists the globs of the files it governs, at least one.
+- `files` lists the globs of the files it governs, at least one, and `except` optionally lists globs of files it leaves out.
 - `decided_by` names who decided, a person or an agent, and `date` is a TOML date.
 - `supersedes` and `superseded_by` name another decision's id; a decision with `superseded_by` is inactive.
 - `body` is free text of any length, which decide never reads.
-- A decision may hold any of these claims, each a list or table. Each line says what the claim means; `decide check` compares claims between decisions and does not yet read the files to test them:
-  - `requires_text`: some governed file contains each string;
-  - `forbids_text`: no governed file contains any of them;
-  - `requires_pattern` and `forbids_pattern`: the same for regular expressions, each matched against a whole file, where `^` and `$` match at every line boundary;
-  - `sets`: a table of setting keys to the value the decision fixes;
-  - `caps` and `floors`: a table of setting keys to the number the setting may be at most or at least.
+- A decision may hold either list, or both. Each line says what the claim means; `decide check` compares claims between decisions and does not yet read the files to test them:
+  - `claims`: a list of tables, each `{ op, value }`, stating what the governed files hold, as [Claims](#claims) describes;
+  - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
 Any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date` is a problem check reports, naming the key and the decision's id where it has one, and the line where TOML gives one.
 
-`keys` lists the setting keys `sets`, `caps` and `floors` may use.
+`[keys]` names every setting a rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `unclaimed` lists the ids of decisions allowed to stand without a claim.
 `ignore` lists globs of files no decision governs.
-`version` is the log format's version, an integer, which is 1 today; decide refuses a log with any other version or none, exiting 2, so a later format change can tell old logs from new ones.
-The three lists are required arrays of strings, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
+`version` is the log format's version, an integer, which is 2 today; decide refuses a log with any other version or none, exiting 2, and names what changed for a version 1 log: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
+`unclaimed` and `ignore` are required arrays of strings and `[keys]` a required table, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
+
+### Rules
+
+A rule is a TOML table of `key`, `op` and `value`, so TOML reads it and decide needs no parser of its own.
+Each rule allows a set of values for its key:
+
+| op | value | allows |
+| --- | --- | --- |
+| `=` | text, number or bool | exactly that value |
+| `!=` | text, number or bool | every value but that one |
+| `<`, `<=`, `>`, `>=` | number | numbers below, at or below, above, or at or above it |
+| `in` | non-empty list of one type | one of the listed values |
+| `not in` | non-empty list of one type | none of the listed values |
+
+Rules on one key conflict when no single value is allowed by all of them, checked together rather than two at a time, since three rules can rule out every value when no two do.
+When the key lists `values`, each rule is first narrowed to those values, so `!= "sqlite"` and `!= "postgres"` conflict on a `db.engine` key allowing only `sqlite` and `postgres`.
+Numbers are integers or finite floats, compared exactly over all real numbers, so `1` and `1.0` are one number and `< 80` and `>= 80` share none.
+
+A key's `scope` says which rules are compared:
+
+- `file`: for each file, the rules on the key from every active decision governing that file.
+- `project`: every rule on the key from every active decision, wherever its files are.
+
+A decision governs the files its `files` match, minus those its `except` match and those `ignore` matches, and every rule in it applies to all of them.
+A choice that differs by path is two decisions.
+
+A conflict line names the decisions, the key, and the shared files or the project:
+
+```
+Conflict: D-0001 and D-0002 cannot both hold for test.coverage on src/legacy/old.go, src/legacy/report.go
+Conflict: D-0004 and D-0009 cannot both hold for db.engine across the project
+```
+
+Files that share the same conflicting group of decisions are merged onto one line.
+Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold`, and one decision whose own rules contradict as `D-0001 cannot hold`.
+
+### Claims
+
+A claim is a TOML table of `op` and `value`, the same shape as a rule but with no key, since it is about what the governed files hold rather than a named setting:
+
+| op | value | holds when |
+| --- | --- | --- |
+| `contains` | text | some governed file contains it |
+| `not contains` | text | no governed file contains it |
+| `matches` | regular expression | some governed file matches it, where `^` and `$` match at every line boundary |
+| `not matches` | regular expression | no governed file matches it |
+
+`decide check` does not read the files to test claims.
+It compares claims between decisions, reporting two that share a file where one claims what the other denies.
 
 ### Which files a glob matches
 
@@ -130,20 +182,21 @@ decide has no claim that a file must exist: a glob scopes a decision, and one ma
 - a file that is not valid TOML, an unknown key, a value of the wrong type, or a missing required field;
 - an id that is not `D-` and four digits;
 - a regular expression that does not compile;
-- a `sets`, `caps` or `floors` key that is not in `keys`;
+- a rule whose key is not in `[keys]`, whose `op` is not an operator, or whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
 - an active decision with no claim whose id is not in `unclaimed`;
 - a glob matching no file;
 - a `supersedes` or `superseded_by` link naming no decision, or one the named decision does not answer with the opposite link;
-- two active decisions that govern a shared file with claims that cannot both hold:
-  - two settings on one key that no value satisfies, such as `sets` of `a` and `b`, a `caps` of 3 and a `floors` of 5, or a `sets` of 7 under a `caps` of 3;
-  - a `requires_text` and a `forbids_text` of the same string, or a `requires_pattern` and a `forbids_pattern` of the same expression.
+- active decisions whose rules on one key no single value satisfies, compared per file for a `file` key and across the project for a `project` key, as [Rules](#rules) describes;
+- two active decisions that govern a shared file where one claims `contains x` and the other `not contains x`, or `matches p` and `not matches p`, written exactly the same;
+- a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;
+- a decision still using `requires_text`, `forbids_text`, `requires_pattern` or `forbids_pattern`, naming `claims` as the replacement.
 
-A conflict line names both decisions and every shared file.
+A rule conflict line names every decision involved and the key, then the shared files or `across the project`; a claim conflict line names both decisions and every shared file.
 After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`, since only a reader can judge those; when the log has schema problems, check prints that the count is unknown until they are fixed.
 
 ## Trust
 
-An agent running decide could pass `decide check` without following the log, by editing `decisions.toml` by hand: widening `keys`, `unclaimed` or `ignore`, or rewriting a decision instead of superseding it.
+An agent running decide could pass `decide check` without following the log, by editing `decisions.toml` by hand: widening `[keys]`, `unclaimed` or `ignore`, or rewriting a decision instead of superseding it.
 To guard against this, decide remembers the log as the user last accepted it, refuses to run when it changed, and asks the user to accept or reject each change.
 
 This makes a hand edit visible and blocks it until the user decides.
@@ -246,7 +299,7 @@ Each tool below shaped part of its design, and each entry says which part.
 
 ### Pattern checkers
 
-- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A decision's `files` globs and its `requires_*` and `forbids_*` claims follow the same shape: where the rule applies, then what must or must not appear.
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A decision's `files` globs and its `contains` and `not contains` claims follow the same shape: where the rule applies, then what must or must not appear.
 - [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. decide's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to those tools.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a decision's `files` gives.
 

@@ -5,10 +5,13 @@ import (
 	"testing"
 )
 
-const header = `version = 1
-keys = ["code.layout", "code.lines"]
+const header = `version = 2
 unclaimed = []
 ignore = []
+
+[keys]
+"code.layout" = { scope = "file" }
+"code.lines" = { scope = "file" }
 `
 
 // Runs decide in a new folder holding the given files, after the user accepts the log as first written, returning its exit code and output.
@@ -109,37 +112,46 @@ func TestRefusals(t *testing.T) {
 		expect(t, code, out, 2, "decide: decisions.toml not found")
 	})
 
-	t.Run("refuses a log whose version is not 1", func(t *testing.T) {
+	t.Run("refuses a log whose version is not 2", func(t *testing.T) {
 		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 1", "version = 2", 1)
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", "version = 3", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "decide: decisions.toml has version 2, and this decide reads version 1")
+		expect(t, code, out, 2, "decide: decisions.toml has version 3, and this decide reads version 2")
 	})
 
 	t.Run("refuses a log whose version is not an integer", func(t *testing.T) {
 		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 1", `version = "1"`, 1)
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", `version = "2"`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 1")
+		expect(t, code, out, 2, "and this decide reads version 2")
 	})
 
 	t.Run("refuses a log with no version", func(t *testing.T) {
 		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 1\n", "", 1)
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2\n", "", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 1")
+		expect(t, code, out, 2, "and this decide reads version 2")
+	})
+
+	t.Run("refuses a version 1 log naming what changed", func(t *testing.T) {
+		files := logWith()
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", "version = 1", 1)
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 2, "this decide reads version 2", "keys became a table", "rules", "claims")
 	})
 }
 
 func TestCheckPasses(t *testing.T) {
 	t.Run("passes a consistent log", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 0)
 		expectLine(t, out, "0 active decisions have no claim:", "none")
@@ -157,13 +169,13 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports an unknown key in a decision with its id", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`, `owner = "x"`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "owner")
 	})
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`))
+		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = "colour = \"red\"\n" + files["decisions.toml"]
 
 		code, out := run(t, files, "check")
@@ -172,13 +184,13 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a value of the wrong type", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `"src/**"`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `"src/**"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 1, "files")
 	})
 
 	t.Run("reports a missing required field with the decision's id", func(t *testing.T) {
-		table := strings.Replace(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`), "title = \"A decision\"\n", "", 1)
+		table := strings.Replace(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "title = \"A decision\"\n", "", 1)
 
 		code, out := run(t, logWith(table), "check")
 
@@ -186,8 +198,8 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a missing top-level list", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`))
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "keys = [\"code.layout\", \"code.lines\"]\n", "", 1)
+		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", 1)
 
 		code, out := run(t, files, "check")
 
@@ -195,7 +207,7 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a top-level list that is not an array of strings", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`))
+		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", "ignore = [1]", 1)
 
 		code, out := run(t, files, "check")
@@ -204,19 +216,19 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports an id that is not D- and four digits", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-12", `["src/**"]`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("D-12", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 1, "D-12")
 	})
 
 	t.Run("reports an empty id", func(t *testing.T) {
-		code, out := run(t, logWith(decision("", `["src/**"]`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 1, `""`)
 	})
 
 	t.Run("reports an empty supersede link", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `supersedes = ""`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `supersedes = ""`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "supersedes")
 	})
@@ -237,7 +249,7 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports two decisions with the same id", func(t *testing.T) {
-		one := decision("D-0001", `["src/**"]`, `requires_text = ["package"]`)
+		one := decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)
 
 		code, out := run(t, logWith(one, one), "check")
 
@@ -245,7 +257,7 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `requires_pattern = ["("]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "matches", value = "(" }]`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "(")
 	})
@@ -253,7 +265,7 @@ func TestCheckSchema(t *testing.T) {
 
 func TestCheckLists(t *testing.T) {
 	t.Run("reports a setting key missing from keys", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `sets = { "code.colour" = "red" }`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.colour", op = "=", value = "red" }]`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "code.colour")
 	})
@@ -266,7 +278,7 @@ func TestCheckLists(t *testing.T) {
 
 	t.Run("passes a decision with no claim that unclaimed lists, counting only active unclaimed ones", func(t *testing.T) {
 		unclaimedOne := decision("D-0001", `["src/**"]`)
-		claimed := decision("D-0002", `["src/**"]`, `supersedes = "D-0003"`, `requires_text = ["package"]`)
+		claimed := decision("D-0002", `["src/**"]`, `supersedes = "D-0003"`, `claims = [{ op = "contains", value = "package" }]`)
 		superseded := decision("D-0003", `["src/**"]`, `superseded_by = "D-0002"`)
 		files := logWith(unclaimedOne, claimed, superseded)
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "unclaimed = []", `unclaimed = ["D-0001"]`, 1)
@@ -280,13 +292,13 @@ func TestCheckLists(t *testing.T) {
 
 func TestCheckGlobs(t *testing.T) {
 	t.Run("reports a glob matching no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `requires_text = ["x"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "docs/**")
 	})
 
 	t.Run("reports a glob matching only ignored files", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `requires_text = ["package"]`))
+		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", `ignore = ["src/**"]`, 1)
 
 		code, out := run(t, files, "check")
@@ -297,8 +309,8 @@ func TestCheckGlobs(t *testing.T) {
 
 func TestCheckSupersede(t *testing.T) {
 	t.Run("passes a supersede link both decisions state", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `sets = { "code.layout" = "one" }`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `sets = { "code.layout" = "split" }`)
+		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`)
+		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)
 
 		code, out := run(t, logWith(older, newer), "check")
 
@@ -306,8 +318,8 @@ func TestCheckSupersede(t *testing.T) {
 	})
 
 	t.Run("reports a supersedes link the named decision does not answer", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `requires_text = ["package"]`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `requires_text = ["package"]`)
+		older := decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)
+		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `claims = [{ op = "contains", value = "package" }]`)
 
 		code, out := run(t, logWith(older, newer), "check")
 
@@ -315,7 +327,7 @@ func TestCheckSupersede(t *testing.T) {
 	})
 
 	t.Run("reports a superseded_by link naming no decision", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `superseded_by = "D-0099"`, `requires_text = ["package"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `superseded_by = "D-0099"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 1, "D-0001", "D-0099")
 	})
@@ -328,19 +340,18 @@ func TestCheckConflicts(t *testing.T) {
 		claimB   string
 		conflict bool
 	}{
-		{"reports two sets of one key to different values", `sets = { "code.layout" = "one" }`, `sets = { "code.layout" = "split" }`, true},
-		{"passes two sets of one key to the same value", `sets = { "code.layout" = "split" }`, `sets = { "code.layout" = "split" }`, false},
-		{"reports a floor above a cap", `caps = { "code.lines" = 3 }`, `floors = { "code.lines" = 5 }`, true},
-		{"passes a floor below a cap", `caps = { "code.lines" = 5 }`, `floors = { "code.lines" = 3 }`, false},
-		{"reports a set above a cap", `sets = { "code.lines" = 7 }`, `caps = { "code.lines" = 3 }`, true},
-		{"passes a set under a cap", `sets = { "code.lines" = 2 }`, `caps = { "code.lines" = 3 }`, false},
-		{"reports a set below a floor", `sets = { "code.lines" = 2 }`, `floors = { "code.lines" = 3 }`, true},
-		{"reports a text both required and forbidden", `requires_text = ["package"]`, `forbids_text = ["package"]`, true},
-		{"reports a pattern both required and forbidden", `requires_pattern = ["^package"]`, `forbids_pattern = ["^package"]`, true},
-		{"reports a fixed integer and a fixed string of the same digits", `sets = { "code.layout" = 1 }`, `sets = { "code.layout" = "1" }`, true},
-		{"reports a floor one above a cap past float precision", `caps = { "code.lines" = 9007199254740992 }`, `floors = { "code.lines" = 9007199254740993 }`, true},
-		{"reports an integer floor one above a float cap past float precision", `caps = { "code.lines" = 9007199254740992.0 }`, `floors = { "code.lines" = 9007199254740993 }`, true},
-		{"passes a required and a forbidden text that differ", `requires_text = ["package"]`, `forbids_text = ["panic("]`, false},
+		{"reports = of two different values on one key", `rules = [{ key = "code.layout", op = "=", value = "one" }]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`, true},
+		{"passes = of one value twice", `rules = [{ key = "code.layout", op = "=", value = "split" }]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`, false},
+		{"reports >= above <=", `rules = [{ key = "code.lines", op = "<=", value = 3 }]`, `rules = [{ key = "code.lines", op = ">=", value = 5 }]`, true},
+		{"passes >= below <=", `rules = [{ key = "code.lines", op = "<=", value = 5 }]`, `rules = [{ key = "code.lines", op = ">=", value = 3 }]`, false},
+		{"reports = above <=", `rules = [{ key = "code.lines", op = "=", value = 7 }]`, `rules = [{ key = "code.lines", op = "<=", value = 3 }]`, true},
+		{"passes = under <=", `rules = [{ key = "code.lines", op = "=", value = 2 }]`, `rules = [{ key = "code.lines", op = "<=", value = 3 }]`, false},
+		{"reports = below >=", `rules = [{ key = "code.lines", op = "=", value = 2 }]`, `rules = [{ key = "code.lines", op = ">=", value = 3 }]`, true},
+		{"reports a text claimed contained and not contained", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "not contains", value = "package" }]`, true},
+		{"reports a pattern claimed matched and not matched", `claims = [{ op = "matches", value = "^package" }]`, `claims = [{ op = "not matches", value = "^package" }]`, true},
+		{"reports >= one above <= past float precision", `rules = [{ key = "code.lines", op = "<=", value = 9007199254740992 }]`, `rules = [{ key = "code.lines", op = ">=", value = 9007199254740993 }]`, true},
+		{"reports an integer >= one above a float <= past float precision", `rules = [{ key = "code.lines", op = "<=", value = 9007199254740992.0 }]`, `rules = [{ key = "code.lines", op = ">=", value = 9007199254740993 }]`, true},
+		{"passes contains and not contains of different text", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "not contains", value = "panic(" }]`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -355,15 +366,33 @@ func TestCheckConflicts(t *testing.T) {
 		})
 	}
 
+	t.Run("reports text and number rules on one key as a type problem", func(t *testing.T) {
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = 1 }]`), decision("D-0002", `["src/*.go"]`, `rules = [{ key = "code.layout", op = "=", value = "1" }]`)), "check")
+
+		expect(t, code, out, 1, "code.layout: rules mix text and number values")
+	})
+
 	t.Run("passes clashing claims on decisions sharing no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `sets = { "code.layout" = "one" }`), decision("D-0002", `["README.md"]`, `sets = { "code.layout" = "split" }`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`), decision("D-0002", `["README.md"]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)), "check")
+
+		expect(t, code, out, 0)
+	})
+
+	t.Run("passes opposing text claims on decisions sharing no file", func(t *testing.T) {
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), decision("D-0002", `["README.md"]`, `claims = [{ op = "not contains", value = "package" }]`)), "check")
+
+		expect(t, code, out, 0)
+	})
+
+	t.Run("passes opposing pattern claims on decisions sharing no file", func(t *testing.T) {
+		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "matches", value = "^package" }]`), decision("D-0002", `["README.md"]`, `claims = [{ op = "not matches", value = "^package" }]`)), "check")
 
 		expect(t, code, out, 0)
 	})
 
 	t.Run("passes clashing claims when one decision is superseded", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `forbids_text = ["package"]`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `requires_text = ["package"]`)
+		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `claims = [{ op = "not contains", value = "package" }]`)
+		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `claims = [{ op = "contains", value = "package" }]`)
 
 		code, out := run(t, logWith(older, newer), "check")
 
@@ -373,7 +402,7 @@ func TestCheckConflicts(t *testing.T) {
 
 func TestCheckFailureGuidance(t *testing.T) {
 	t.Run("ends a failed check with a next line telling to fix each problem", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `requires_text = ["x"]`)), "check")
+		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
 
 		expect(t, code, out, 1)
 		expectLine(t, out, "next: ", "fix each problem")

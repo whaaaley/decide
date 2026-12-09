@@ -2,10 +2,9 @@ package check
 
 import (
 	"fmt"
-	"math"
 	"math/big"
-	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/whaaaley/decide/src/decisions"
@@ -21,7 +20,6 @@ func Run(log decisions.Log, paths []string) ([]string, []string) {
 	for _, d := range log.Decisions {
 		byID[d.ID] = append(byID[d.ID], d)
 	}
-	keys := set(log.Keys)
 	unclaimed := set(log.Unclaimed)
 	governed := map[string][]string{}
 
@@ -46,16 +44,14 @@ func Run(log decisions.Log, paths []string) ([]string, []string) {
 				problems = append(problems, d.ID+": "+glob+" matches no file")
 			}
 		}
-		for _, p := range append(append([]string{}, d.RequiresPattern...), d.ForbidsPattern...) {
-			if _, err := regexp.Compile("(?m)" + p); err != nil {
-				problems = append(problems, fmt.Sprintf("%s: pattern %q does not compile: %v", d.ID, p, err))
+		for _, glob := range d.Except {
+			for _, path := range paths {
+				if files.Match(glob, path) {
+					governed[d.ID] = slices.DeleteFunc(governed[d.ID], func(p string) bool { return p == path })
+				}
 			}
 		}
-		for _, key := range settingKeys(d) {
-			if !keys[key] {
-				problems = append(problems, d.ID+": setting key "+key+" is not in keys")
-			}
-		}
+		problems = append(problems, ruleProblems(d, log.Keys)...)
 		problems = append(problems, linkProblem(d, "supersedes", d.Supersedes, byID, func(o decisions.Decision) string { return o.SupersededBy })...)
 		problems = append(problems, linkProblem(d, "superseded_by", d.SupersededBy, byID, func(o decisions.Decision) string { return o.Supersedes })...)
 	}
@@ -79,11 +75,12 @@ func Run(log decisions.Log, paths []string) ([]string, []string) {
 	for i, a := range active {
 		for _, b := range active[i+1:] {
 			shared := intersect(governed[a.ID], governed[b.ID])
-			if len(shared) > 0 && conflict(a, b) {
+			if len(shared) > 0 && claimsConflict(a, b) {
 				problems = append(problems, fmt.Sprintf("Conflict: %s and %s cannot both hold on %s", a.ID, b.ID, strings.Join(shared, ", ")))
 			}
 		}
 	}
+	problems = append(problems, ruleConflicts(log.Keys, active, governed, paths)...)
 	return problems, noClaim
 }
 
@@ -105,69 +102,291 @@ func linkProblem(d decisions.Decision, field, target string, byID map[string][]d
 	return nil
 }
 
-func settingKeys(d decisions.Decision) []string {
-	var keys []string
-	for key := range d.Sets {
-		keys = append(keys, key)
+// Reports rules naming a key the log does not list, or a value outside the key's values.
+func ruleProblems(d decisions.Decision, keys map[string]decisions.Key) []string {
+	var problems []string
+	for _, rule := range d.Rules {
+		key, known := keys[rule.Key]
+		if !known {
+			problems = append(problems, d.ID+": rule key "+rule.Key+" is not in keys")
+			continue
+		}
+		for _, value := range unlisted(rule, key) {
+			problems = append(problems, fmt.Sprintf("%s: rule %s value %#v is not in the key's values", d.ID, rule.Key, value))
+		}
 	}
-	for key := range d.Caps {
-		keys = append(keys, key)
-	}
-	for key := range d.Floors {
-		keys = append(keys, key)
-	}
-	return keys
+	return problems
 }
 
-// Reports whether two decisions hold claims no file could satisfy together.
-func conflict(a, b decisions.Decision) bool {
-	if overlaps(a.RequiresText, b.ForbidsText) || overlaps(b.RequiresText, a.ForbidsText) {
-		return true
+// Lists the values a rule names that the key's values leave out, which check reports rather than compares.
+func unlisted(rule decisions.Rule, key decisions.Key) []any {
+	if len(key.Values) == 0 {
+		return nil
 	}
-	if overlaps(a.RequiresPattern, b.ForbidsPattern) || overlaps(b.RequiresPattern, a.ForbidsPattern) {
-		return true
+	var out []any
+	for _, value := range listed(rule) {
+		if !slices.ContainsFunc(key.Values, func(v any) bool { return equal(v, value) }) {
+			out = append(out, value)
+		}
 	}
-	return settingsConflict(a, b) || settingsConflict(b, a)
+	return out
 }
 
-// Checks a's settings against b's: two different fixed values, or a fixed value or floor outside b's bounds.
-func settingsConflict(a, b decisions.Decision) bool {
-	for key, value := range a.Sets {
-		if other, present := b.Sets[key]; present && !reflect.DeepEqual(other, value) {
-			return true
-		}
-		if cap, present := b.Caps[key]; present && !atMost(value, cap) {
-			return true
-		}
-		if floor, present := b.Floors[key]; present && !atMost(floor, value) {
-			return true
-		}
-	}
-	for key, floor := range a.Floors {
-		if cap, present := b.Caps[key]; present && !atMost(floor, cap) {
-			return true
+// Reports whether two decisions claim and deny the same text or pattern.
+func claimsConflict(a, b decisions.Decision) bool {
+	opposite := map[string]string{"contains": "not contains", "not contains": "contains", "matches": "not matches", "not matches": "matches"}
+	for _, x := range a.Claims {
+		for _, y := range b.Claims {
+			if y.Value == x.Value && y.Op == opposite[x.Op] {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// Reports whether low is a number no greater than high, comparing integers and floats exactly.
-func atMost(low, high any) bool {
-	lowNumber, lowOK := exact(low)
-	highNumber, highOK := exact(high)
-	return lowOK && highOK && lowNumber.Cmp(highNumber) <= 0
+type ruled struct {
+	id    string
+	rules []decisions.Rule
 }
 
-// Holds an integer or a float with no rounding, refusing NaN, which orders against nothing.
+// Lists every group of decisions whose rules on one key no single value satisfies, per file for a file key and once for a project key.
+func ruleConflicts(keys map[string]decisions.Key, active []decisions.Decision, governed map[string][]string, paths []string) []string {
+	var problems []string
+	for _, name := range sortedNames(keys) {
+		key := keys[name]
+		var all []ruled
+		kinds := map[string]bool{}
+		for _, d := range active {
+			var own []decisions.Rule
+			for _, rule := range d.Rules {
+				if rule.Key == name && len(unlisted(rule, key)) == 0 {
+					own = append(own, rule)
+					for _, value := range listed(rule) {
+						kinds[decisions.KindOf(value)] = true
+					}
+				}
+			}
+			if len(own) > 0 {
+				all = append(all, ruled{d.ID, own})
+			}
+		}
+		if len(kinds) > 1 {
+			var named []string
+			for _, kind := range []string{"text", "number", "bool"} {
+				if kinds[kind] {
+					named = append(named, kind)
+				}
+			}
+			problems = append(problems, name+": rules mix "+strings.Join(named, " and ")+" values")
+			continue
+		}
+		if key.Scope == "project" {
+			if group := conflicting(all, key.Values); group != nil {
+				problems = append(problems, fmt.Sprintf("Conflict: %s for %s across the project", cannotHold(group), name))
+			}
+			continue
+		}
+		var order []string
+		filesOf := map[string][]string{}
+		for _, path := range paths {
+			var here []ruled
+			for _, entry := range all {
+				if slices.Contains(governed[entry.id], path) {
+					here = append(here, entry)
+				}
+			}
+			group := conflicting(here, key.Values)
+			if group == nil {
+				continue
+			}
+			line := cannotHold(group)
+			if _, seen := filesOf[line]; !seen {
+				order = append(order, line)
+			}
+			filesOf[line] = append(filesOf[line], path)
+		}
+		for _, line := range order {
+			problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s", line, name, strings.Join(filesOf[line], ", ")))
+		}
+	}
+	return problems
+}
+
+// Returns a smallest set of the decisions whose rules together allow no value, or nil when some value satisfies all.
+func conflicting(entries []ruled, values []any) []string {
+	if satisfiable(entries, values) {
+		return nil
+	}
+	kept := slices.Clone(entries)
+	for i := 0; i < len(kept); {
+		without := slices.Delete(slices.Clone(kept), i, i+1)
+		if !satisfiable(without, values) {
+			kept = without
+			continue
+		}
+		i++
+	}
+	ids := make([]string, len(kept))
+	for i, entry := range kept {
+		ids[i] = entry.id
+	}
+	return ids
+}
+
+func cannotHold(ids []string) string {
+	if len(ids) == 1 {
+		return ids[0] + " cannot hold"
+	}
+	return strings.Join(ids[:len(ids)-1], ", ") + " and " + ids[len(ids)-1] + " cannot both hold"
+}
+
+// Reports whether one value satisfies every rule, drawn from the key's values when it lists any.
+func satisfiable(entries []ruled, values []any) bool {
+	var rules []decisions.Rule
+	for _, entry := range entries {
+		rules = append(rules, entry.rules...)
+	}
+	candidates, finite := values, len(values) > 0
+	for _, rule := range rules {
+		if rule.Op != "=" && rule.Op != "in" {
+			continue
+		}
+		if !finite {
+			candidates, finite = listed(rule), true
+			continue
+		}
+		candidates = slices.DeleteFunc(slices.Clone(candidates), func(c any) bool {
+			return !slices.ContainsFunc(listed(rule), func(v any) bool { return equal(c, v) })
+		})
+	}
+	if !finite && len(rules) > 0 && decisions.KindOf(listed(rules[0])[0]) == "bool" {
+		candidates, finite = []any{true, false}, true
+	}
+	if finite {
+		return slices.ContainsFunc(candidates, func(c any) bool { return holdsAll(c, rules) })
+	}
+	return openRangeHolds(rules)
+}
+
+func holdsAll(value any, rules []decisions.Rule) bool {
+	for _, rule := range rules {
+		if !holds(value, rule) {
+			return false
+		}
+	}
+	return true
+}
+
+func holds(value any, rule decisions.Rule) bool {
+	switch rule.Op {
+	case "=":
+		return equal(value, rule.Value)
+	case "!=":
+		return !equal(value, rule.Value)
+	case "in":
+		return slices.ContainsFunc(listed(rule), func(v any) bool { return equal(value, v) })
+	case "not in":
+		return !slices.ContainsFunc(listed(rule), func(v any) bool { return equal(value, v) })
+	}
+	order, ok := compare(value, rule.Value)
+	if !ok {
+		return false
+	}
+	switch rule.Op {
+	case "<":
+		return order < 0
+	case "<=":
+		return order <= 0
+	case ">":
+		return order > 0
+	}
+	return order >= 0
+}
+
+// Reports whether some value satisfies rules that fix no finite set: only exclusions and bounds over the reals.
+func openRangeHolds(rules []decisions.Rule) bool {
+	var low, high *big.Float
+	lowOpen, highOpen := false, false
+	for _, rule := range rules {
+		bound, ok := exact(rule.Value)
+		if !ok {
+			continue
+		}
+		switch rule.Op {
+		case ">", ">=":
+			if order := bound.Cmp(orZero(low)); low == nil || order > 0 || (order == 0 && rule.Op == ">") {
+				low, lowOpen = bound, rule.Op == ">"
+			}
+		case "<", "<=":
+			if order := bound.Cmp(orZero(high)); high == nil || order < 0 || (order == 0 && rule.Op == "<") {
+				high, highOpen = bound, rule.Op == "<"
+			}
+		}
+	}
+	if low == nil || high == nil {
+		return true
+	}
+	order := low.Cmp(high)
+	if order != 0 {
+		return order < 0
+	}
+	if lowOpen || highOpen {
+		return false
+	}
+	return holdsAll(low, rules)
+}
+
+func orZero(value *big.Float) *big.Float {
+	if value == nil {
+		return new(big.Float)
+	}
+	return value
+}
+
+// Lists the values a rule names: its list for in and not in, else its one value.
+func listed(rule decisions.Rule) []any {
+	if items, ok := rule.Value.([]any); ok {
+		return items
+	}
+	return []any{rule.Value}
+}
+
+// Reports whether two values are the same, comparing numbers by value so 1 equals 1.0.
+func equal(a, b any) bool {
+	if order, ok := compare(a, b); ok {
+		return order == 0
+	}
+	return decisions.KindOf(a) != "number" && a == b
+}
+
+func compare(a, b any) (int, bool) {
+	x, xOK := exact(a)
+	y, yOK := exact(b)
+	if !xOK || !yOK {
+		return 0, false
+	}
+	return x.Cmp(y), true
+}
+
+func sortedNames(keys map[string]decisions.Key) []string {
+	names := make([]string, 0, len(keys))
+	for name := range keys {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names
+}
+
+// Holds an integer, a float, or a bound already exact, with no rounding.
 func exact(value any) (*big.Float, bool) {
 	switch number := value.(type) {
 	case int64:
 		return new(big.Float).SetInt64(number), true
 	case float64:
-		if math.IsNaN(number) {
-			return nil, false
-		}
 		return new(big.Float).SetFloat64(number), true
+	case *big.Float:
+		return number, true
 	}
 	return nil, false
 }

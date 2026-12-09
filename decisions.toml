@@ -1,7 +1,11 @@
-version = 1
-keys = ["chapter.loop", "saga.backbone", "code.language"]
+version = 2
 unclaimed = []
 ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
+
+[keys]
+"chapter.loop" = { scope = "file" }
+"saga.backbone" = { scope = "project" }
+"code.language" = { scope = "project" }
 
 [[decision]]
 id = "D-0001"
@@ -10,8 +14,12 @@ files = ["chapters/*.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
 superseded_by = "D-0023"
-sets = { "chapter.loop" = "docs-decisions-tests-implementation-commit" }
-requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[step\]\]\nsaga = "tdd"\n\n\[\[step\]\]\nsaga = "commit"$']
+rules = [
+  { key = "chapter.loop", op = "=", value = "docs-decisions-tests-implementation-commit" },
+]
+claims = [
+  { op = "matches", value = "^saga = \"docs\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"decisions\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"tdd\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"commit\"$" },
+]
 body = """
 A feature runs as one loop: update README.md and PLAN.md, log its decisions, write failing tests, implement, then commit, with a reviewer loop after each of the first four.
 The docs are the contract the decisions, tests and code answer to, so they change first, and every stage a command cannot judge gets a second reader.
@@ -23,8 +31,10 @@ title = "Codex is the only reviewer"
 files = ["tools.config.json"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["--agent codex"]
-forbids_text = ["agent_build"]
+claims = [
+  { op = "contains", value = "--agent codex" },
+  { op = "not contains", value = "agent_build" },
+]
 body = """
 Codex is the only reviewer, and no build agent runs: the working agent builds every step itself.
 A builder agent costs more context than it saves, and one reviewer kept to one session per saga keeps its verdicts consistent.
@@ -36,7 +46,9 @@ title = "No build gates"
 files = ["chapters/*.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-forbids_text = ["agent_build"]
+claims = [
+  { op = "not contains", value = "agent_build" },
+]
 body = """
 No chapter holds a build gate, so no step hands its work to a builder agent.
 The working agent builds, matching D-0002.
@@ -48,7 +60,9 @@ title = "The user widens keys and unclaimed decisions"
 files = ["chapters/decisions.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_pattern = ['keys and unclaimed lists.*\n.*\ncheck = \{ gate = "user_review" \}']
+claims = [
+  { op = "matches", value = "keys and unclaimed lists.*\\n.*\\ncheck = \\{ gate = \"user_review\" \\}" },
+]
 body = """
 Every decisions chapter run holds for the user to sign off on each entry added to the keys and unclaimed lists at the top of decisions.toml.
 An agent adding its own key or leaving a decision unclaimed is the one way left around decide check, so only the user widens either list.
@@ -60,8 +74,12 @@ title = "One backbone saga"
 files = ["sagas/decide.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-sets = { "saga.backbone" = "decide" }
-requires_pattern = ['^name = "decide"$']
+rules = [
+  { key = "saga.backbone", op = "=", value = "decide" },
+]
+claims = [
+  { op = "matches", value = "^name = \"decide\"$" },
+]
 body = """
 decide is built through one long-lived backbone saga, grown with saga add, whose first chapters build the reusable chapter library the rest plugs into.
 One backbone keeps every piece of work in one ordered, checked history, where a saga per task scatters it.
@@ -73,7 +91,10 @@ title = "One commit per piece of work"
 files = ["chapters/commit.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["together as one commit", "git commit -o"]
+claims = [
+  { op = "contains", value = "together as one commit" },
+  { op = "contains", value = "git commit -o" },
+]
 body = """
 Each piece of work lands as one commit of its docs, decisions, tests and code, made only at its commit step.
 A docs, test or code commit alone records a step nobody can use apart from the others.
@@ -86,8 +107,13 @@ files = ["scripts/check"]
 decided_by = "Dustin"
 date = 2026-12-08
 superseded_by = "D-0011"
-sets = { "code.language" = "go" }
-requires_text = ["gofmt -l .", "go vet ./..."]
+rules = [
+  { key = "code.language", op = "=", value = "go" },
+]
+claims = [
+  { op = "contains", value = "gofmt -l ." },
+  { op = "contains", value = "go vet ./..." },
+]
 body = """
 decide is written in Go with only the standard library, formatted by gofmt and checked by go vet, never Rust.
 A command-line tool whose code stays dead simple leans on the formatter rather than style choices, and shares parity's toolchain.
@@ -100,7 +126,10 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 superseded_by = "D-0015"
-requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ']
+claims = [
+  { op = "matches", value = "^- `2`: decide refused to run" },
+  { op = "matches", value = "^- `next:` " },
+]
 body = """
 decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with hint:, don't: and next: lines.
 A saga gate reads the exit code, and an agent reads the guidance lines, as with parity.
@@ -113,7 +142,9 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 superseded_by = "D-0014"
-requires_text = ["git ls-files --cached --others --exclude-standard"]
+claims = [
+  { op = "contains", value = "git ls-files --cached --others --exclude-standard" },
+]
 body = """
 A glob matches the repository's files as git lists them, tracked files plus untracked ones not ignored, never a hand-kept file list.
 A file list goes stale the moment a file moves, which is the staleness decide exists to catch.
@@ -125,8 +156,11 @@ title = "The log is TOML"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["decisions.toml", "[[decision]]"]
-forbids_text = ["decisions.md"]
+claims = [
+  { op = "contains", value = "decisions.toml" },
+  { op = "contains", value = "[[decision]]" },
+  { op = "not contains", value = "decisions.md" },
+]
 body = """
 The decision log is decisions.toml, one [[decision]] table per decision, decoded into fixed types with every unknown key refused.
 Multi-line strings carry the body, commands and data, and dates, lists and numbers keep their types.
@@ -140,8 +174,13 @@ files = ["scripts/check"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0007"
-sets = { "code.language" = "go" }
-requires_text = ["gofmt -l .", "go vet ./..."]
+rules = [
+  { key = "code.language", op = "=", value = "go" },
+]
+claims = [
+  { op = "contains", value = "gofmt -l ." },
+  { op = "contains", value = "go vet ./..." },
+]
 body = """
 decide is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/BurntSushi/toml as its one dependency.
 Go's standard library has no TOML parser, and BurntSushi's is the long-standing default with a small surface and a list of undecoded keys for refusing unknown ones.
@@ -154,8 +193,13 @@ title = "One log file"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["keys = [", "unclaimed = ["]
-forbids_text = ["keys.txt", "unclaimed.txt"]
+superseded_by = "D-0026"
+claims = [
+  { op = "contains", value = "keys = [" },
+  { op = "contains", value = "unclaimed = [" },
+  { op = "not contains", value = "keys.txt" },
+  { op = "not contains", value = "unclaimed.txt" },
+]
 body = """
 The setting keys and the decisions allowed to stand without a claim are top-level keys and unclaimed arrays in decisions.toml, not keys.txt and unclaimed.txt.
 One file holds the whole log, and the two lists sit above the decisions that use them, checked by the same strict schema.
@@ -168,7 +212,9 @@ title = "All configuration lives in decisions.toml"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["holds all of decide's configuration"]
+claims = [
+  { op = "contains", value = "holds all of decide's configuration" },
+]
 body = """
 Every setting decide reads lives in decisions.toml, beside the log, never in a separate config file or a section of another tool's config.
 One file is the whole of what decide reads, so nothing about a project's decisions hides elsewhere.
@@ -181,8 +227,12 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0009"
-requires_text = ["decide needs no version control", "ignore = ["]
-forbids_text = ["git ls-files", "not a git repository"]
+claims = [
+  { op = "contains", value = "decide needs no version control" },
+  { op = "contains", value = "ignore = [" },
+  { op = "not contains", value = "git ls-files" },
+  { op = "not contains", value = "not a git repository" },
+]
 body = """
 A glob matches the files under the folder holding decisions.toml, skipping every file matching a glob in the top-level ignore list, with no folder skipped by name, so decide runs in any folder, git repository or not, and a project lists .git/** in ignore itself.
 Reading git tied decide to one version control system for no gain, since the ignore list states what to skip as plainly as a .gitignore.
@@ -196,8 +246,12 @@ decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0008"
 superseded_by = "D-0024"
-requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ', '^- `hint:` ']
-forbids_text = ["don't:"]
+claims = [
+  { op = "matches", value = "^- `2`: decide refused to run" },
+  { op = "matches", value = "^- `next:` " },
+  { op = "matches", value = "^- `hint:` " },
+  { op = "not contains", value = "don't:" },
+]
 body = """
 decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line saying what the result means and a next: line saying what to do.
 It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it, and a don't: line comes back only if agents start taking shortcuts.
@@ -209,7 +263,12 @@ title = "An agent skill beside the README"
 files = ["SKILL.md", "chapters/docs.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["name: decide", "Run `decide check` until it exits 0", "Log each decision the work makes as a new `[[decision]]` table", "test README.md -nt \\\"$SAGA_STATE\\\" && test SKILL.md -nt \\\"$SAGA_STATE\\\" && test PLAN.md -nt"]
+claims = [
+  { op = "contains", value = "name: decide" },
+  { op = "contains", value = "Run `decide check` until it exits 0" },
+  { op = "contains", value = "Log each decision the work makes as a new `[[decision]]` table" },
+  { op = "contains", value = "test README.md -nt \\\"$SAGA_STATE\\\" && test SKILL.md -nt \\\"$SAGA_STATE\\\" && test PLAN.md -nt" },
+]
 body = """
 decide ships SKILL.md, the agent skill for logging decisions and running decide check, written as rules with their reasons and pointing at README.md for the schema rather than restating it.
 Every feature's docs step updates README.md, SKILL.md and PLAN.md together, so the skill never lags the contract.
@@ -221,7 +280,9 @@ title = "decide is developed with saga"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["https://github.com/whaaaley/saga"]
+claims = [
+  { op = "contains", value = "https://github.com/whaaaley/saga" },
+]
 body = """
 decide is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it describes those folders.
 saga is named because the repository carries its files, where parity is not, since the files copied from parity are copied by hand and carry nothing of parity's.
@@ -233,7 +294,11 @@ title = "The log carries a format version"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["version = 1", "decide refuses a log with any other version"]
+superseded_by = "D-0027"
+claims = [
+  { op = "contains", value = "version = 1" },
+  { op = "contains", value = "decide refuses a log with any other version" },
+]
 body = """
 decisions.toml opens with version = 1, and decide refuses a log with a missing or different version.
 A versioned format lets a later change to the schema tell old logs from new ones, as saga's files carry version = 1.
@@ -246,8 +311,10 @@ files = ["README.md", "src/**"]
 decided_by = "Dustin"
 date = 2026-12-08
 superseded_by = "D-0021"
-requires_text = ["decide has no claim that a file must exist"]
-forbids_text = ["requires_file"]
+claims = [
+  { op = "contains", value = "decide has no claim that a file must exist" },
+  { op = "not contains", value = "requires_file" },
+]
 body = """
 decide checks decisions against each other and against file content; it has no claim kind that requires a file to exist; its globs scope a decision, and a glob matching no file is reported as a stale entry, not as a missing file.
 Which files a folder must hold is a structural checker's job, such as konsistent's path templates and haveFiles, which apply a rule to every folder a template matches.
@@ -261,7 +328,17 @@ title = "A tamper-proof seal copied from parity's trust"
 files = ["README.md", "SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["decide decide <id> accept|reject --key <k>", "decide never pins on trust", "copied from [parity](https://github.com/whaaaley/parity)'s trust", "Never run `decide decide`", "signed with HMAC-SHA256", "`keys`, `unclaimed` and `ignore`, each as one entry", "each decision, as `decision <id>`", "re-encoded as TOML with sorted keys", "decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`"]
+claims = [
+  { op = "contains", value = "decide decide <id> accept|reject --key <k>" },
+  { op = "contains", value = "decide never pins on trust" },
+  { op = "contains", value = "copied from [parity](https://github.com/whaaaley/parity)'s trust" },
+  { op = "contains", value = "Never run `decide decide`" },
+  { op = "contains", value = "signed with HMAC-SHA256" },
+  { op = "contains", value = "`keys`, `unclaimed` and `ignore`, each as one entry" },
+  { op = "contains", value = "each decision, as `decision <id>`" },
+  { op = "contains", value = "re-encoded as TOML with sorted keys" },
+  { op = "contains", value = "decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`" },
+]
 body = """
 decide pins keys, unclaimed, ignore and each decision in signed state outside the project, refuses every command but decide decide while the log differs from its pins, and raises one request per changed or new entry that only the user settles with decide decide.
 A new decision is pinned only once the user accepts it, which is how an agent-made decision reaches the user under any harness.
@@ -277,8 +354,12 @@ files = ["README.md", "SKILL.md", "src/**"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0019"
-requires_text = ["decide has no claim that a file must exist", "`konsistent.json`: the repository's layout as [konsistent]", "`scripts/check structure` runs konsistent"]
-forbids_text = ["requires_file"]
+claims = [
+  { op = "contains", value = "decide has no claim that a file must exist" },
+  { op = "contains", value = "`konsistent.json`: the repository's layout as [konsistent]" },
+  { op = "contains", value = "`scripts/check structure` runs konsistent" },
+  { op = "not contains", value = "requires_file" },
+]
 body = """
 decide the tool still has no claim that a file must exist: a glob scopes a decision, and one matching no file is reported as a stale entry.
 decide's own repository now checks its layout with konsistent, from a konsistent.json at the root, so the file tree can be read and checked from one file.
@@ -292,7 +373,10 @@ title = "Requests live in saga's unlock folder"
 files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["`$XDG_STATE_HOME/saga/unlock/<project>/decide/`", "decide writes the same files whether or not a window reads them"]
+claims = [
+  { op = "contains", value = "`$XDG_STATE_HOME/saga/unlock/<project>/decide/`" },
+  { op = "contains", value = "decide writes the same files whether or not a window reads them" },
+]
 body = """
 decide writes each request's key and description to saga's unlock folder under <project>/decide/, where saga's window reads any tool's requests and shows each as an Accept and Reject dialog, as the user asked.
 The secret, the signed state and the decision records stay in decide's own state folder.
@@ -307,8 +391,12 @@ files = ["chapters/*.toml"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0001"
-sets = { "chapter.loop" = "docs-decisions-tests-implementation-layout-commit" }
-requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[step\]\]\nsaga = "tdd"\n\n\[\[step\]\]\nsaga = "konsistent"\n\n\[\[step\]\]\nsaga = "commit"$']
+rules = [
+  { key = "chapter.loop", op = "=", value = "docs-decisions-tests-implementation-layout-commit" },
+]
+claims = [
+  { op = "matches", value = "^saga = \"docs\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"decisions\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"tdd\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"konsistent\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"commit\"$" },
+]
 body = """
 A feature runs docs, decisions, tests and implementation, then the konsistent chapter, then the commit, so konsistent.json follows every change to the file tree before it is committed.
 This replaces D-0001's loop, which had no layout step; the user asked for a konsistent chapter on 2026-12-08 after adopting konsistent in D-0021.
@@ -321,9 +409,13 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0015"
-requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ', '^- `hint:` ']
-requires_text = ["A successful `decide decide` prints only its result"]
-forbids_text = ["don't:"]
+claims = [
+  { op = "matches", value = "^- `2`: decide refused to run" },
+  { op = "matches", value = "^- `next:` " },
+  { op = "matches", value = "^- `hint:` " },
+  { op = "contains", value = "A successful `decide decide` prints only its result" },
+  { op = "not contains", value = "don't:" },
+]
 body = """
 decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line and a next: line, except a successful decide decide, which prints only accepted <entry> or rejected <entry>.
 saga's window runs decide decide, not an agent, so guidance there goes unread; this matches parity, as the user signed off in parity's seal alignment on 2026-12-08.
@@ -336,8 +428,101 @@ title = "Window codes are lowercase hex"
 files = ["src/cli/seal.go"]
 decided_by = "Dustin"
 date = 2026-12-08
-requires_text = ["regexp.MustCompile(`^[0-9a-f]+$`)"]
+claims = [
+  { op = "contains", value = "regexp.MustCompile(`^[0-9a-f]+$`)" },
+]
 body = """
 The code saga's window passes on standard input is one or more lowercase hex digits, at most 128 bytes.
 The window issues lowercase codes and compares them as text, so an uppercase code could never match; parity accepts the same, as the user signed off in parity's seal alignment on 2026-12-08.
+"""
+
+[[decision]]
+id = "D-0026"
+title = "One log file with a keys table"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+supersedes = "D-0012"
+claims = [
+  { op = "contains", value = "[keys]" },
+  { op = "contains", value = "unclaimed = [" },
+  { op = "not contains", value = "keys.txt" },
+  { op = "not contains", value = "unclaimed.txt" },
+]
+body = """
+The setting keys and the decisions allowed to stand without a claim live in decisions.toml, not in keys.txt and unclaimed.txt.
+Keys are a [keys] table giving each key a scope of file or project and optional allowed values, since the rules engine the user accepted on 2026-12-09 compares a project key across every file; unclaimed stays an array.
+"""
+
+[[decision]]
+id = "D-0027"
+title = "The log is format version 2"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+supersedes = "D-0018"
+claims = [
+  { op = "contains", value = "version = 2" },
+  { op = "contains", value = "decide refuses a log with any other version" },
+]
+body = """
+decisions.toml opens with version = 2, and decide refuses a log with a missing or different version, naming for version 1 that keys became a table and sets, caps and floors became rules.
+The rules engine changed the schema, which is what the version exists to mark.
+"""
+
+[[decision]]
+id = "D-0028"
+title = "Rules replace sets, caps and floors"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+superseded_by = "D-0029"
+claims = [
+  { op = "contains", value = "`rules`: a list of tables, each `{ key, op, value }`" },
+  { op = "contains", value = "| `not in` | non-empty list of one type | none of the listed values |" },
+  { op = "contains", value = "`except` optionally lists globs" },
+  { op = "not contains", value = "`sets`: a table of setting keys" },
+]
+body = """
+A decision states settings as rules, each a TOML table of key, op and value, with the operators =, !=, <, <=, >, >=, in and not in, so TOML parses them and decide needs no parser.
+Rules on one key conflict when no single value satisfies them all, per file for a file key and across the project for a project key; files and except sit on the decision only, so a choice that differs by path is two decisions.
+The user accepted this design on 2026-12-09 after rejecting a string rule syntax that needed a parser, and per-rule files that needed override rules; ~/work/.notes/0305_decide-rules-engine.md holds it.
+"""
+
+[[decision]]
+id = "D-0029"
+title = "Rules and claims replace the old claim fields"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+supersedes = "D-0028"
+claims = [
+  { op = "contains", value = "`rules`: a list of tables, each `{ key, op, value }`" },
+  { op = "contains", value = "| `not in` | non-empty list of one type | none of the listed values |" },
+  { op = "contains", value = "`except` optionally lists globs" },
+  { op = "contains", value = "`claims`: a list of tables, each `{ op, value }`" },
+  { op = "contains", value = "| `not matches` | regular expression | no governed file matches it |" },
+  { op = "not contains", value = "`sets`: a table of setting keys" },
+  { op = "not contains", value = "`requires_text`: some governed file contains" },
+]
+body = """
+A decision states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and decide needs no parser.
+Rules on one key conflict when no single value satisfies them all, per file for a file key and across the project for a project key; claims conflict when two decisions on a shared file claim and deny the same text or pattern.
+The user accepted the rules design on 2026-12-09 and refined it the same day to group the four text and pattern fields into claims, mirroring rules; the design is in ~/work/.notes/0305_decide-rules-engine.md.
+"""
+
+[[decision]]
+id = "D-0030"
+title = "Docs use realistic examples"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-09
+claims = [
+  { op = "contains", value = "db.engine" },
+  { op = "not contains", value = "ui.background" },
+  { op = "not contains", value = "\"blue\"" },
+]
+body = """
+Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
+A toy example hides why a project would log the decision at all, which is what a reader needs to see.
 """

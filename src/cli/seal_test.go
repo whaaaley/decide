@@ -120,7 +120,7 @@ func (at place) unchanged(t *testing.T, pending request) {
 	}
 }
 
-var claimed = decision("D-0001", `["src/**"]`, `requires_text = ["package"]`, `sets = { "code.layout" = 1 }`)
+var claimed = decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `rules = [{ key = "code.layout", op = "=", value = 1 }]`)
 
 func TestSealFirstUse(t *testing.T) {
 	t.Run("refuses an unseen log and raises one unpinned request", func(t *testing.T) {
@@ -171,13 +171,14 @@ func TestSealChanges(t *testing.T) {
 		message string
 		kind    string
 	}{
-		{"refuses a widened keys list", `keys = ["code.layout", "code.lines"]`, `keys = ["code.layout", "code.lines", "code.x"]`, "decisions.toml: keys changed outside decide", "list-changed"},
+		{"refuses a widened keys table", `"code.lines" = { scope = "file" }`, `"code.lines" = { scope = "file" }
+"code.x" = { scope = "file" }`, "decisions.toml: keys changed outside decide", "list-changed"},
 		{"refuses a widened unclaimed list", "unclaimed = []", `unclaimed = ["D-0009"]`, "decisions.toml: unclaimed changed outside decide", "list-changed"},
 		{"refuses a widened ignore list", "ignore = []", `ignore = ["src/**"]`, "decisions.toml: ignore changed outside decide", "list-changed"},
-		{"refuses an edited decision", `requires_text = ["package"]`, `requires_text = ["pack"]`, "decisions.toml: decision D-0001 changed outside decide", "decision-changed"},
-		{"refuses a setting whose integer became a float", `"code.layout" = 1 }`, `"code.layout" = 1.0 }`, "decisions.toml: decision D-0001 changed outside decide", "decision-changed"},
+		{"refuses an edited decision", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "contains", value = "pack" }]`, "decisions.toml: decision D-0001 changed outside decide", "decision-changed"},
+		{"refuses a rule whose integer became a float", `value = 1 }]`, `value = 1.0 }]`, "decisions.toml: decision D-0001 changed outside decide", "decision-changed"},
 		{"refuses a removed decision", claimed, "", "decisions.toml: decision D-0001 removed outside decide", "decision-removed"},
-		{"holds a new decision for the user", "", decision("D-0002", `["src/**"]`, `requires_text = ["package"]`), "decisions.toml: decision D-0002 is new and waits on the user", "decision-added"},
+		{"holds a new decision for the user", "", decision("D-0002", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "decisions.toml: decision D-0002 is new and waits on the user", "decision-added"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
