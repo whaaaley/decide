@@ -4,16 +4,29 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-decide checks a project's decision log for decisions that contradict each other and entries that have gone stale.
+decide checks a project's decision log for two kinds of problem: decisions that contradict each other, and entries that have gone stale.
 
 The log is one file, `decisions.toml`.
-Each decision in it names the files it governs, as globs, and states its rule as plain data, such as a setting it fixes (`{ key = "code.layout", op = "=", value = "split-by-area" }`), a limit (`{ key = "code.file_lines", op = "<=", value = 400 }`) or a string a file must not contain (`{ op = "not contains", value = "panic(" }`).
-`decide check` compares those rules directly: rules on one key that no single value satisfies, on a file their decisions share or across the project for a project-wide key, or a string one decision requires and another forbids, are a contradiction.
-A glob that matches no file is a stale entry.
-No language model is involved: these are fixed comparisons, so the same log and files always give the same problems.
+Each decision names the files it governs, as globs.
+It states its rule as plain data instead of prose. For example:
 
-decide does not read a decision's prose, and it does not yet check a file's content against a claim.
-It also signs what the user last accepted, so a decision changed by hand, including by an agent, waits for the user's approval before check runs again.
+- a setting it fixes: `{ key = "code.layout", op = "=", value = "split-by-area" }`;
+- a limit: `{ key = "code.file_lines", op = "<=", value = 400 }`;
+- text a file must not contain: `{ op = "not contains", value = "panic(" }`.
+
+`decide check` compares these rules with each other.
+Two decisions contradict when no single value satisfies all their rules on one key.
+That is checked on each file the decisions share, or across the whole project for a project-wide key.
+They also contradict when one requires a string that the other forbids.
+A glob that matches no file is a stale entry.
+
+No language model is involved.
+The comparisons are fixed, so the same log and files always give the same problems.
+
+decide does not read a decision's prose.
+It does not yet check a file's content against a claim either.
+It does sign the log as the user last accepted it.
+So when anyone, an agent included, changes a decision by hand, check stops until the user approves the change.
 
 ## Background
 
@@ -36,12 +49,14 @@ This puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on 
 
 ## Usage
 
-decide has two commands. Run either from the folder holding `decisions.toml`, which holds all of decide's configuration as well as the log; decide reads no other file for settings.
+decide has two commands.
+Run either one from the folder that holds `decisions.toml`.
+That file holds all of decide's configuration as well as the log; decide reads no other file for settings.
 
 ### Commands
 
-- `decide check` reads the log and exits 1 on any problem listed under [What it checks](#what-it-checks), printing one line per problem.
-- `decide decide <id> accept|reject --key <k>` settles a request, as [Deciding a request](#deciding-a-request) describes; only the user runs it.
+- `decide check` reads the log and prints one line per problem. It exits 1 if there is any problem listed under [What it checks](#what-it-checks).
+- `decide decide <id> accept|reject --key <k>` settles a request, as [Deciding a request](#deciding-a-request) describes. Only the user runs it.
 
 ### Exit codes and refusals
 
@@ -51,7 +66,7 @@ decide has two commands. Run either from the folder holding `decisions.toml`, wh
   - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k>`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
-  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`, adding for version 1 that `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
+  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`. For a version 1 log, the message also lists what changed: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
 
 ### Guidance for agents
 
@@ -87,7 +102,6 @@ files = ["src/**"]
 except = ["src/generated/**"]
 decided_by = "Dustin"
 date = 2026-12-04
-supersedes = "D-0007"
 rules = [
   { key = "code.layout", op = "=", value = "split-by-area" },
   { key = "code.file_lines", op = "<=", value = 400 },
@@ -104,17 +118,21 @@ Any amount of free text: the decision, why, and what it rejected.
 - `decided_by` names who decided, a person or an agent, and `date` is a TOML date.
 - `supersedes` and `superseded_by` name another decision's id; a decision with `superseded_by` is inactive.
 - `body` is free text of any length, which decide never reads.
-- A decision may hold either list, or both. Each line says what the claim means; `decide check` compares claims between decisions and does not yet read the files to test them:
+- A decision may hold either of these lists, or both. `decide check` compares them between decisions, but does not yet read the files to test them:
   - `claims`: a list of tables, each `{ op, value }`, stating what the governed files hold, as [Claims](#claims) describes;
   - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
-Any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date` is a problem check reports, naming the key and the decision's id where it has one, and the line where TOML gives one.
+check reports a problem for any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date`.
+The problem names the key, the decision's id if it has one, and the line number if TOML gives one.
 
 `[keys]` names every setting a rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `unclaimed` lists the ids of decisions allowed to stand without a claim.
 `ignore` lists globs of files no decision governs.
-`version` is the log format's version, an integer, which is 2 today; decide refuses a log with any other version or none, exiting 2, and names what changed for a version 1 log: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
-`unclaimed` and `ignore` are required arrays of strings and `[keys]` a required table, and they come before the first `[[decision]]`, as TOML requires of top-level keys.
+`version` is the log format's version, an integer, which is 2 today.
+decide refuses a log with any other version, or none, and exits 2.
+For a version 1 log it names what changed: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
+`unclaimed` and `ignore` are required arrays of strings, and `[keys]` is a required table.
+All three come before the first `[[decision]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
 ### Rules
@@ -130,17 +148,21 @@ Each rule allows a set of values for its key:
 | `in` | non-empty list of one type | one of the listed values |
 | `not in` | non-empty list of one type | none of the listed values |
 
-Rules on one key conflict when no single value is allowed by all of them, checked together rather than two at a time, since three rules can rule out every value when no two do.
-When the key lists `values`, each rule is first narrowed to those values, so `!= "sqlite"` and `!= "postgres"` conflict on a `db.engine` key allowing only `sqlite` and `postgres`.
-Numbers are integers or finite floats, compared exactly over all real numbers, so `1` and `1.0` are one number and `< 80` and `>= 80` share none.
+Rules on one key conflict when no single value is allowed by all of them.
+decide checks all the rules together, not two at a time, because three rules can rule out every value even when no two of them do.
+When the key lists `values`, each rule is first narrowed to those values.
+For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` conflict.
+Numbers are integers or finite floats, compared exactly over all real numbers.
+So `1` and `1.0` are the same number, and `< 80` and `>= 80` have no number in common.
 
 A key's `scope` says which rules are compared:
 
 - `file`: for each file, the rules on the key from every active decision governing that file.
 - `project`: every rule on the key from every active decision, wherever its files are.
 
-A decision governs the files its `files` match, minus those its `except` match and those `ignore` matches, and every rule in it applies to all of them.
-A choice that differs by path is two decisions.
+A decision governs the files its `files` globs match, minus those its `except` globs match and those `ignore` matches.
+Every rule in the decision applies to all of those files.
+A choice that differs by path is written as two decisions.
 
 A conflict line names the decisions, the key, and the shared files or the project:
 
@@ -154,7 +176,8 @@ Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold
 
 ### Claims
 
-A claim is a TOML table of `op` and `value`, the same shape as a rule but with no key, since it is about what the governed files hold rather than a named setting:
+A claim is a TOML table of `op` and `value`.
+It has the same shape as a rule but no key, because it is about what the governed files hold rather than about a named setting:
 
 | op | value | holds when |
 | --- | --- | --- |
@@ -171,7 +194,9 @@ It compares claims between decisions, reporting two that share a file where one 
 A glob matches the files under the folder holding `decisions.toml`, at any depth, as paths relative to that folder.
 A file matching any glob in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 decide needs no version control.
-decide has no claim that a file must exist: a glob scopes a decision, and one matching no file is reported only as a stale entry, so which files a folder holds is left to a structural checker such as konsistent.
+decide has no claim that a file must exist.
+A glob only scopes a decision, and a glob matching no file is reported as a stale entry.
+Which files a folder should hold is left to a structural checker such as konsistent.
 `*` matches within one path segment and `**` matches any number of segments.
 
 ### What it checks
@@ -182,7 +207,8 @@ decide has no claim that a file must exist: a glob scopes a decision, and one ma
 - a file that is not valid TOML, an unknown key, a value of the wrong type, or a missing required field;
 - an id that is not `D-` and four digits;
 - a regular expression that does not compile;
-- a rule whose key is not in `[keys]`, whose `op` is not an operator, or whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
+- a rule whose key is not in `[keys]`, or whose `op` is not an operator;
+- a rule whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
 - an active decision with no claim whose id is not in `unclaimed`;
 - a glob matching no file;
 - a `supersedes` or `superseded_by` link naming no decision, or one the named decision does not answer with the opposite link;
@@ -191,8 +217,11 @@ decide has no claim that a file must exist: a glob scopes a decision, and one ma
 - a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;
 - a decision still using `requires_text`, `forbids_text`, `requires_pattern` or `forbids_pattern`, naming `claims` as the replacement.
 
-A rule conflict line names every decision involved and the key, then the shared files or `across the project`; a claim conflict line names both decisions and every shared file.
-After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`, since only a reader can judge those; when the log has schema problems, check prints that the count is unknown until they are fixed.
+A rule conflict line names every decision involved and the key, then the shared files or `across the project`.
+A claim conflict line names both decisions and every shared file.
+After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`.
+It lists them because only a person can judge whether those decisions are right.
+When the log has schema problems, check says the count is unknown until they are fixed.
 
 ## Trust
 
@@ -246,8 +275,11 @@ Accepting it pins the log as it stands, so neither a first run nor a deleted sta
 ### Requests
 
 Each changed or new entry raises one request, except a value the user already rejected, which keeps refusing without a new request.
-A request is two files, `<id>.key` and `<id>.toml`, in the request folder `$XDG_STATE_HOME/saga/unlock/<project>/decide/`, or `$HOME/.local/state/saga/unlock/<project>/decide/` when that variable is unset, each written to a temporary name and renamed into place.
-That is the folder where [saga](https://github.com/whaaaley/saga)'s window reads any tool's requests, so each shows there as an Accept and Reject row; decide writes the same files whether or not a window reads them.
+A request is two files, `<id>.key` and `<id>.toml`, in the request folder.
+The request folder is `$XDG_STATE_HOME/saga/unlock/<project>/decide/`, or `$HOME/.local/state/saga/unlock/<project>/decide/` when that variable is unset.
+Each file is written under a temporary name and then renamed into place.
+[saga](https://github.com/whaaaley/saga)'s window reads each tool's requests from that tool's own folder under the project, and shows each request as a row with Accept and Reject.
+decide writes the same files whether or not a window reads them.
 An older decide kept requests in a `requests/` folder in its own state folder; decide removes that folder, since no record names those requests now.
 
 - `<id>.key` holds the request's key, one line of 32 random hex digits; the state keeps only its SHA-256.
@@ -269,7 +301,7 @@ An agent never runs `decide decide`.
 
 1. It takes decide's lock on the state folder.
 2. It checks the key: a wrong key exits 2 with `that key is not request <id>'s`, and a request whose entry changed since exits 2 with `request <id> is stale: a newer request replaces it`.
-3. It reads an optional code from standard input, one line of lowercase hex digits of at most 128 bytes that a front end may pass; anything longer or not lowercase hex exits 2 with `the code on standard input must be lowercase hex digits, at most 128`.
+3. It reads an optional code from standard input, which a front end may pass: one line of lowercase hex digits, at most 128 bytes. Anything longer, or not lowercase hex, exits 2 with `the code on standard input must be lowercase hex digits, at most 128`.
 4. It writes the decision as a signed record, `decided/<id>.toml`, holding the code as `window`, before acting on it.
 5. It acts once, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
 
