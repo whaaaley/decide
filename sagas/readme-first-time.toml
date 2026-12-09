@@ -129,8 +129,19 @@ check = { gate = "agent_review" }
 id = "w"
 
 [[step]]
-goal = "Commit README.md as one commit with git commit -o"
-check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md" }
+label = "Skill"
+goal = "Update SKILL.md to match the rewritten README.md and the code: every command, field, operator, refusal and rule an agent needs is current and worded the same way the README words it, and nothing the README no longer says remains"
+check = { gate = "command_succeed", run = "test SKILL.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+id = "k0"
+
+[[step]]
+goal = "Review SKILL.md with the reviewer agent against README.md and the code: an agent following it alone uses decide correctly, and it agrees with the README; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "k1"
+
+[[step]]
+goal = "Commit README.md and SKILL.md as one commit with git commit -o"
+check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md" }
 id = "c"
 
 [[step]]
