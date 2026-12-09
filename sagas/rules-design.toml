@@ -1,0 +1,17 @@
+version = 1
+name = "Rules engine design"
+
+[[step]]
+label = "Design"
+goal = "Write the rules engine design into /home/dustin/work/.notes/0305_decide-rules-engine.md: each rule as a TOML table of key, op and value with no parser; the operators =, !=, <, <=, >, >=, in and not in, and a table of which pairs on one key cannot both hold; files and except on the decision only; keys as a table giving each key a scope of file or project and optional allowed values; how check picks which rules to compare and what a conflict line names; when as a later extension; what happens to sets, caps, floors and the text and pattern claims; migrating decide's own log; and what it still cannot catch. Keep it plain, one sentence per line, with examples, then open it in Zed"
+check = { gate = "command_succeed", run = "test /home/dustin/work/.notes/0305_decide-rules-engine.md -nt \"$SAGA_STATE\" && grep -q 'not in' /home/dustin/work/.notes/0305_decide-rules-engine.md && grep -q 'except' /home/dustin/work/.notes/0305_decide-rules-engine.md && grep -q 'scope' /home/dustin/work/.notes/0305_decide-rules-engine.md" }
+
+[[step]]
+label = "Design"
+goal = "Review /home/dustin/work/.notes/0305_decide-rules-engine.md with the reviewer agent against src/check, src/decisions and README.md: every operator pair's verdict is right, the comparison rule has no gap or double count, the migration covers every current field, and nothing needs a parser; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+label = "Design"
+goal = "Reopen /home/dustin/work/.notes/0305_decide-rules-engine.md in Zed, then run saga advance and wait for the user to accept or reject the design in the window"
+check = { gate = "user_review" }
