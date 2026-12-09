@@ -195,6 +195,7 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0008"
+superseded_by = "D-0024"
 requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ', '^- `hint:` ']
 forbids_text = ["don't:"]
 body = """
@@ -311,4 +312,32 @@ requires_pattern = ['^saga = "docs"\n\n\[\[step\]\]\nsaga = "decisions"\n\n\[\[s
 body = """
 A feature runs docs, decisions, tests and implementation, then the konsistent chapter, then the commit, so konsistent.json follows every change to the file tree before it is committed.
 This replaces D-0001's loop, which had no layout step; the user asked for a konsistent chapter on 2026-12-08 after adopting konsistent in D-0021.
+"""
+
+[[decision]]
+id = "D-0024"
+title = "Exit codes, hint and next, except a settled request"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-08
+supersedes = "D-0015"
+requires_pattern = ['^- `2`: decide refused to run', '^- `next:` ', '^- `hint:` ']
+requires_text = ["A successful `decide decide` prints only its result"]
+forbids_text = ["don't:"]
+body = """
+decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line and a next: line, except a successful decide decide, which prints only accepted <entry> or rejected <entry>.
+saga's window runs decide decide, not an agent, so guidance there goes unread; this matches parity, as the user signed off in parity's seal alignment on 2026-12-08.
+It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
+"""
+
+[[decision]]
+id = "D-0025"
+title = "Window codes are lowercase hex"
+files = ["src/cli/seal.go"]
+decided_by = "Dustin"
+date = 2026-12-08
+requires_text = ["regexp.MustCompile(`^[0-9a-f]+$`)"]
+body = """
+The code saga's window passes on standard input is one or more lowercase hex digits, at most 128 bytes.
+The window issues lowercase codes and compares them as text, so an uppercase code could never match; parity accepts the same, as the user signed off in parity's seal alignment on 2026-12-08.
 """

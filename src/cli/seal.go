@@ -24,7 +24,7 @@ const logEntry = "the log"
 const maxCode = 128
 
 // One or more hex digits, the only code a front end may pass on standard input.
-var codePattern = regexp.MustCompile(`^[0-9a-fA-F]+$`)
+var codePattern = regexp.MustCompile(`^[0-9a-f]+$`)
 
 var lists = []string{"keys", "unclaimed", "ignore"}
 
@@ -292,7 +292,7 @@ func runDecide(root, stateHome string, args []string, stdin io.Reader, stdout io
 	line, _ := bufio.NewReader(io.LimitReader(stdin, maxCode+2)).ReadString('\n')
 	window := strings.TrimSuffix(line, "\n")
 	if len(window) > maxCode || window != "" && !codePattern.MatchString(window) {
-		return refuse("the code on standard input must be hex digits, at most 128")
+		return refuse("the code on standard input must be lowercase hex digits, at most 128")
 	}
 	decision := trust.Decision{ID: id, Entry: request.Entry, Kind: request.Kind, Binding: request.Binding, Accepted: accepted, Window: window}
 	if err := store.Record(decision); err != nil {
@@ -312,7 +312,5 @@ func runDecide(root, stateHome string, args []string, stdin io.Reader, stdout io
 		verb = "accepted"
 	}
 	fmt.Fprintf(stdout, "%s %s\n", verb, request.Entry)
-	fmt.Fprintln(stdout, "hint: the request is settled, and others may still wait")
-	fmt.Fprintln(stdout, "next: run decide check")
 	return 0
 }

@@ -252,7 +252,9 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, "", "decide", pending.id, "accept", "--key", pending.key)
 
-		expect(t, code, out, 0, "accepted ignore")
+		if code != 0 || out != "accepted ignore\n" {
+			t.Fatalf("exit %d, want 0 and only the result line; output:\n%s", code, out)
+		}
 		code, out = at.run(t, "", "check")
 		expect(t, code, out, 0)
 	})
@@ -265,7 +267,9 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, "", "decide", pending.id, "reject", "--key", pending.key)
 
-		expect(t, code, out, 0, "rejected ignore")
+		if code != 0 || out != "rejected ignore\n" {
+			t.Fatalf("exit %d, want 0 and only the result line; output:\n%s", code, out)
+		}
 		code, out = at.run(t, "", "check")
 		expect(t, code, out, 2, "next: put ignore back as pinned")
 		if found := at.requests(t); len(found) != 0 {
@@ -308,7 +312,19 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, "zz\n", "decide", pending.id, "accept", "--key", pending.key)
 
-		expect(t, code, out, 2, "the code on standard input must be hex digits, at most 128")
+		expect(t, code, out, 2, "the code on standard input must be lowercase hex digits, at most 128")
+		at.unchanged(t, pending)
+	})
+
+	t.Run("refuses a code on standard input in uppercase hex", func(t *testing.T) {
+		at := pinnedProject(t, claimed)
+		at.edit(t, "ignore = []", `ignore = ["build/**"]`)
+		at.run(t, "", "check")
+		pending := at.only(t)
+
+		code, out := at.run(t, "AB\n", "decide", pending.id, "accept", "--key", pending.key)
+
+		expect(t, code, out, 2, "the code on standard input must be lowercase hex digits, at most 128")
 		at.unchanged(t, pending)
 	})
 
@@ -320,7 +336,7 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, strings.Repeat("a", 129)+"\n", "decide", pending.id, "accept", "--key", pending.key)
 
-		expect(t, code, out, 2, "the code on standard input must be hex digits, at most 128")
+		expect(t, code, out, 2, "the code on standard input must be lowercase hex digits, at most 128")
 		at.unchanged(t, pending)
 	})
 
@@ -333,7 +349,9 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, code128+"\n", "decide", pending.id, "accept", "--key", pending.key)
 
-		expect(t, code, out, 0, "accepted ignore")
+		if code != 0 || out != "accepted ignore\n" {
+			t.Fatalf("exit %d, want 0 and only the result line; output:\n%s", code, out)
+		}
 		var record struct {
 			Window    string
 			Signature string

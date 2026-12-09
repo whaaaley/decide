@@ -55,11 +55,12 @@ decide has two commands. Run either from the folder holding `decisions.toml`, wh
 
 ### Guidance for agents
 
-Every run ends with lines for an agent reading the output:
+Every run except a successful `decide decide` ends with lines for an agent reading the output:
 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
+A successful `decide decide` prints only its result, `accepted <entry>` or `rejected <entry>`, since saga's window runs it rather than an agent.
 These lines say only what to do. A failed check's `next:` line, for example, says to fix each problem printed above it.
 
 ## What it does
@@ -215,7 +216,7 @@ An agent never runs `decide decide`.
 
 1. It takes decide's lock on the state folder.
 2. It checks the key: a wrong key exits 2 with `that key is not request <id>'s`, and a request whose entry changed since exits 2 with `request <id> is stale: a newer request replaces it`.
-3. It reads an optional code from standard input, one line of hex digits of at most 128 bytes that a front end may pass; anything longer or not hex exits 2 with `the code on standard input must be hex digits, at most 128`.
+3. It reads an optional code from standard input, one line of lowercase hex digits of at most 128 bytes that a front end may pass; anything longer or not lowercase hex exits 2 with `the code on standard input must be lowercase hex digits, at most 128`.
 4. It writes the decision as a signed record, `decided/<id>.toml`, holding the code as `window`, before acting on it.
 5. It acts once, removes both request files, and prints `accepted <entry>` or `rejected <entry>`.
 

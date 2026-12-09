@@ -2,5 +2,24 @@
   "saga": {
     "round_cap": 10,
     "agent_review": "sh scripts/review --agent codex"
+  },
+  "parity": {
+    "parity": {
+      "reference": "../parity",
+      "swaps": [
+        {
+          "from": "parity",
+          "to": "decide"
+        }
+      ],
+      "include": [
+        "src/trust/trust.go"
+      ],
+      "exclude": [
+        "tools.config.json",
+        "parity.answers.json"
+      ],
+      "secrets": []
+    }
   }
 }
