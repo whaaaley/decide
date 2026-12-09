@@ -14,6 +14,8 @@
           "go.sum",
           "README.md",
           "SKILL.md",
+          "AGENTS.md",
+          "CLAUDE.md",
           "LICENSE",
           "decisions.toml",
           "tools.config.json",

@@ -368,6 +368,7 @@ The files a reader or contributor needs, from the program outward:
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
 - `SKILL.md`: the rules an agent follows when it uses decide.
+- `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer agent.
 - `.github/workflows/check.yaml`: runs the lint, test and structure checks on every pull request and before each release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
