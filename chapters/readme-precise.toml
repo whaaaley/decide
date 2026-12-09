@@ -1,0 +1,14 @@
+version = 1
+name = "Precise README wording"
+
+[[step]]
+goal = "Reword README.md and SKILL.md for precision, in the vein of two edits the user asked for: 'Projects often keep one as' becomes 'Projects often keep a decision log as', and 'names the files' becomes 'lists the files'. Replace each pronoun or 'one' whose referent a reader must look back for with the noun it means, and each loose verb with the exact one for what the thing does, such as lists, reads, reports or refuses; change wording only, keep every fact, and keep decide's decisions passing"
+check = { gate = "command_succeed", run = "grep -q 'Projects often keep a decision log as' README.md && ! grep -q 'names the files' README.md && scripts/check decisions" }
+
+[[step]]
+goal = "Review README.md and SKILL.md with the reviewer agent for the same kind of imprecision: any pronoun or 'one' a reader must resolve by looking back, any verb vaguer than what the code does, and any fact changed against git show HEAD; fix each finding and mark it with saga resolve, looping until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+goal = "Commit README.md and SKILL.md as one commit with git commit -o"
+check = { gate = "command_succeed", run = "git diff --quiet HEAD -- README.md SKILL.md" }

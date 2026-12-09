@@ -1,0 +1,7 @@
+version = 1
+name = "Precise README wording"
+
+[[step]]
+id = "precise"
+label = "Precise wording"
+saga = "readme-precise"
