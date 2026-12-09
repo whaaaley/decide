@@ -15,8 +15,6 @@
       "include": [
         ".github/**",
         "scripts/**",
-        "chapters/**",
-        "sagas/**",
         "LICENSE",
         ".gitignore",
         "AGENTS.md",
@@ -31,6 +29,21 @@
         "pnpm-lock.yaml",
         "go.sum"
       ],
+      "secrets": [
+        ".env",
+        ".env.*",
+        ".dev.vars",
+        ".dev.vars.*",
+        "!*.example"
+      ]
+    },
+    "sagas": {
+      "reference": "../parity",
+      "include": [
+        "chapters/**",
+        "sagas/**"
+      ],
+      "exclude": [],
       "secrets": [
         ".env",
         ".env.*",

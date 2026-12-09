@@ -1,0 +1,51 @@
+{
+  "parity": {
+    "files": {
+      "konsistent.json": {
+        "0a846513bf88": [
+          {
+            "why": "decide reads TOML through an external module whose checksums go.sum holds",
+            "verdict": "project",
+            "behavior": "decide parses decisions.toml with github.com/BurntSushi/toml; parity uses only the standard library"
+          }
+        ],
+        "f91aafd5d148": [
+          {
+            "why": "parity ships a skills folder it requires; decide ships no skills folder",
+            "verdict": "project",
+            "behavior": "parity ships the parity-saga skill; decide ships only its root SKILL.md"
+          }
+        ]
+      },
+      "scripts/check": {
+        "9841e29f712a": [
+          {
+            "why": "decide checks its own log with its working-tree build and the local poc content prototype",
+            "verdict": "project",
+            "behavior": "decide verifies its own log with the decide it is building rather than a released decide"
+          }
+        ]
+      }
+    },
+    "patterns": {}
+  },
+  "sagas": {
+    "files": {
+      "chapters/docs.toml": {
+        "6b51bded5318": [
+          {
+            "why": "parity takes decide's docs gate, which updates README, SKILL and PLAN together per decision D-0016",
+            "verdict": "reference"
+          }
+        ],
+        "d716d9eaf842": [
+          {
+            "why": "parity takes decide's docs gate, which updates README, SKILL and PLAN together per decision D-0016",
+            "verdict": "reference"
+          }
+        ]
+      }
+    },
+    "patterns": {}
+  }
+}

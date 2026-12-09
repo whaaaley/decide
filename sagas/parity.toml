@@ -12,3 +12,11 @@ id = "loop"
 needs = ["pinned"]
 label = "Parity loop"
 saga = "parity"
+
+[[step]]
+saga = "parity"
+id = "c1"
+
+[[step]]
+saga = "parity"
+id = "c2"
