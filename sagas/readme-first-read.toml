@@ -1,0 +1,7 @@
+version = 1
+name = "README for first-time readers"
+
+[[step]]
+id = "readme"
+label = "First-read README"
+saga = "readme-first-read"
