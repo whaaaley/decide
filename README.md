@@ -136,11 +136,11 @@ Any amount of free text: the decision, why, and what it rejected.
   - `claims`: a list of tables, each `{ op, value }`, stating what the governed files hold, as [Claims](#claims) describes;
   - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
-check reports a problem for any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date`.
+`decide check` reports a problem for any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date`.
 The problem names the key, the decision's id if it has one, and the line number if TOML gives one.
 
 `[keys]` names every setting a rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
-`unclaimed` lists the ids of decisions allowed to stand without a claim.
+`unclaimed` lists the ids of decisions allowed to stand with no rules or claims.
 `ignore` lists globs of files no decision governs.
 `version` is the log format's version, an integer, which is 2 today.
 decide refuses a log with any other version, or none, and exits 2.
@@ -201,7 +201,7 @@ A claim has the same shape as a rule but no key, because a claim is about what t
 | `not matches` | regular expression | no governed file matches it |
 
 `decide check` does not read the files to test claims.
-`decide check` compares claims between decisions, reporting two decisions that share a file where the first decision claims `contains x` or `matches p` and the second decision claims `not contains x` or `not matches p`.
+Instead, `decide check` compares claims between decisions, reporting two decisions that share a file where the first decision claims `contains x` or `matches p` and the second decision claims `not contains x` or `not matches p`.
 
 ### Which files a glob matches
 
@@ -223,9 +223,9 @@ Which files a folder should hold is left to a structural checker such as konsist
 - a regular expression that does not compile;
 - a rule whose key is not in `[keys]`, or whose `op` is not an operator;
 - a rule whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
-- an active decision with no claim whose id is not in `unclaimed`;
+- an active decision with neither rules nor claims whose id is not in `unclaimed`;
 - a glob matching no file;
-- a `supersedes` or `superseded_by` link naming no decision, or one the named decision does not answer with the opposite link;
+- a `supersedes` or `superseded_by` link naming no decision, or naming a decision whose opposite field does not name the first decision back;
 - active decisions whose rules on one key no single value satisfies, compared per file for a `file` key and across the project for a `project` key, as [Rules](#rules) describes;
 - two active decisions that govern a shared file where one claims `contains x` and the other `not contains x`, or `matches p` and `not matches p`, written exactly the same;
 - a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;

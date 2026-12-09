@@ -1,6 +1,6 @@
 ---
 name: decide
-description: "Keeps a project's decision log in decisions.toml checkable through the decide CLI: logs each decision with the files it governs and the claims a command can check, and runs decide check until the log holds no contradiction or stale entry. Use when logging, changing or superseding a decision, running or reading decide check, or setting up decisions.toml."
+description: "Keeps a project's decision log in decisions.toml checkable through the decide CLI: logs each decision with the files it governs and the rules and claims it states, and runs decide check until the log holds no contradiction or stale entry. Use when logging, changing or superseding a decision, running or reading decide check, or setting up decisions.toml."
 ---
 
 Run every decide command from the folder holding `decisions.toml`, as `decide check`
@@ -15,6 +15,9 @@ A decision with no rules or claims is judged only by a reader, so check reports 
 Write each rule or claim as the decision itself, a rule `{ key, op, value }` or a claim `{ op, value }` that holds exactly when the decision is followed
 A claim that holds whatever the code does passes every check while the decision is broken
 
+Test a claim against the files yourself, by reading them or searching them, since `decide check` compares claims between decisions but does not read the files to test them
+A claim the files break passes `decide check` while the decision is broken
+
 Split a choice that differs by path into two decisions, using `except` to leave files out, rather than one decision with mixed rules
 Every rule in a decision applies to every file it governs, so a mixed decision conflicts with itself
 
@@ -24,20 +27,20 @@ The log records who made each choice, so crediting the user with an agent's deci
 Change a decision by adding a new decision that supersedes the old decision, setting `supersedes` on the new decision and `superseded_by` on the old decision
 check reports a supersede link that only one of the two decisions states, and editing a decision in place loses the record of what the decision replaced
 
-Leave `[keys]` and `unclaimed` for the user to widen, showing the user each key, scope or id a decision needs added
-An agent adding its own key or unclaimed id is the one way around check
+Leave `[keys]`, `unclaimed` and `ignore` for the user to widen, showing the user each key, scope, id or glob a decision needs added
+An agent widening any of them weakens what check requires without the user's sign-off
 
 Write a new log as `version = 2`, with `unclaimed`, `ignore` and a `[keys]` table before the first `[[decision]]`, as the README's log example shows
 decide refuses any other version, naming what changed when the log is version 1
 
-Follow the `next:` line decide prints after every run, reading its `hint:` first
+Follow the `next:` line decide prints after every run except a successful `decide decide`, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `decide check` until it exits 0, fixing each problem it prints
 Exit 1 lists the log's problems, and while any malformed field or unknown key remains, check skips the contradiction and stale-glob checks until the malformed fields and unknown keys are fixed; exit 2 is a refusal whose `next:` line names the step to take
 
 Wait for the user when decide refuses with `not pinned yet`, `waits on the user` or `changed outside decide`, reporting the request id it names
-Only the user settles a request, and decide refuses every run until the user settles the request
+Only the user settles a request, and decide refuses every run while the log holds a change the user has not accepted
 
 Put an entry back as pinned when decide prints `next: put <entry> back as pinned`
 The user rejected that change, so decide files no new request and refuses until the entry matches what was accepted
