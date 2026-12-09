@@ -4,29 +4,32 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-decide checks a project's decision log for two kinds of problem: decisions that contradict each other, and entries that have gone stale.
+decide is a command-line tool that checks a project's decision log.
 
-The log is one file, `decisions.toml`.
-Each decision names the files it governs, as globs.
-It states its rule as plain data instead of prose. For example:
+A decision log is a list of the choices a project has made, such as "split the code by area" or "test coverage stays at 80% or more", each with why it was made.
+Projects often keep one as architecture decision records: one markdown file per decision.
+decide reads the log from one file, `decisions.toml`, where each decision is written as data a program can check.
 
-- a setting it fixes: `{ key = "code.layout", op = "=", value = "split-by-area" }`;
-- a limit: `{ key = "code.file_lines", op = "<=", value = 400 }`;
-- text a file must not contain: `{ op = "not contains", value = "panic(" }`.
+Each decision names the files it governs as globs: file-path patterns, where `src/**` means every file under `src/`.
+It then states its rule as plain data instead of prose:
 
-`decide check` compares these rules with each other.
-Two decisions contradict when no single value satisfies all their rules on one key.
-That is checked on each file the decisions share, or across the whole project for a project-wide key.
-They also contradict when one requires a string that the other forbids.
-A glob that matches no file is a stale entry.
+- a rule fixes or limits a named setting, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
+- a claim states what the files hold, such as `{ op = "not contains", value = "panic(" }`.
+
+`decide check` reads the log and reports two kinds of problem:
+
+- decisions that contradict each other, such as one saying coverage is at least 80 and another, on the same files, saying it is at most 50;
+- stale entries, such as a decision whose globs match no file because the files were moved or deleted.
 
 No language model is involved.
 The comparisons are fixed, so the same log and files always give the same problems.
+decide does not read a decision's prose, and it does not yet check a file's content against a claim.
 
-decide does not read a decision's prose.
-It does not yet check a file's content against a claim either.
-It does sign the log as the user last accepted it.
-So when anyone, an agent included, changes a decision by hand, check stops until the user approves the change.
+decide is meant to be run by an AI agent in a loop: run the check, fix what it finds, and run it again until it passes.
+Because an agent could also make the check pass by editing the log, decide remembers the log as you last accepted it.
+When anyone, an agent included, changes a decision by hand, `decide check` refuses to run and files a request for the change.
+You accept or reject each request with `decide decide`, and check runs again once every change is settled, as [Trust](#trust) explains.
+[saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows these requests in its window with Accept and Reject buttons, but decide does not need it.
 
 ## Background
 
@@ -39,19 +42,30 @@ decide turns both into a check that fails, by having each decision state its fil
 
 ## Install
 
-decide is a single Go program. Install it with the Go version `go.mod` names, or later:
+decide is a single Go program.
 
-```sh
-go install github.com/whaaaley/decide@latest
-```
+1. Install it with the Go version `go.mod` names, or later:
 
-This puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+   ```sh
+   go install github.com/whaaaley/decide@latest
+   ```
+
+2. This puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+   To check, run `decide check` in a folder with no `decisions.toml`. It prints `decide: decisions.toml not found`, which means it is installed.
 
 ## Usage
 
 decide has two commands.
 Run either one from the folder that holds `decisions.toml`.
 That file holds all of decide's configuration as well as the log; decide reads no other file for settings.
+
+### A first run
+
+1. Write `decisions.toml` with `version = 2`, the `unclaimed` and `ignore` lists, a `[keys]` table and your first decisions, as [The log](#the-log) shows.
+2. Run `decide check`. On a log decide has never seen, it refuses with `not pinned yet` and files one request showing the whole log, as [When decide refuses](#when-decide-refuses) describes.
+3. Accept that request with `decide decide <id> accept --key <k>`, as [Deciding a request](#deciding-a-request) shows, or with saga's Accept button. decide now remembers the log.
+4. Run `decide check` again. It prints one line per problem.
+5. Fix each problem by superseding or correcting a decision, accept the request each change files, and run the check again until it exits 0.
 
 ### Commands
 
@@ -370,6 +384,16 @@ Run each check from the repository's root:
 
 decide is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the log.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
+
+## Common issues
+
+**`decide state for <project> is not pinned yet`.** decide has not seen this log before, or its state folder was deleted. Accept the `unpinned` request it filed, as [Trust](#trust) describes, and run the command again.
+
+**`decisions.toml: decision D-0007 changed outside decide`.** The log was edited by hand. Put the entry back the way it was, or have the user accept or reject the request decide filed.
+
+**`decide: decisions.toml has version 1, and this decide reads version 2`.** The log was written for an older decide. Move `keys` into a `[keys]` table, turn `sets`, `caps` and `floors` into `rules`, and turn the four text and pattern fields into `claims`, as [The log](#the-log) shows.
+
+**`go install github.com/whaaaley/decide@latest` installs an older version.** The Go module proxy can take a while to learn about a new release. Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.4`, or try again later.
 
 ## License
 
