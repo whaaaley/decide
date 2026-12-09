@@ -1,0 +1,26 @@
+version = 1
+name = "README for agent use"
+
+[[step]]
+label = "Pick ideas"
+goal = "Show the user in chat the parts of ~/work/tooling/parity/README.md that serve an agent-run tool and decide's README lacks: the intro line saying it is meant to be run by an agent in a loop, a numbered 'A first run' walkthrough, install steps that confirm decide is on PATH, a guidance table of which hint/skill/don't/next lines each state prints, a 'Keeping agents out' section with the deny rules, and Unsupported, Common issues and Contributing sections; then run saga advance and wait for the user to sign off on which to copy"
+# Why: the user asked to copy parity's README ideas, and only the user picks which fit decide.
+check = { gate = "user_review" }
+
+[[step]]
+label = "Write"
+goal = "Add each part the user signed off to README.md, adapted to decide and true to its code rather than copied word for word, one sentence per line, keeping D-0013's and every other decision's required text; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && ! git diff --quiet -- README.md && scripts/check decisions" }
+
+[[step]]
+label = "Write"
+goal = "Review the new README parts with the reviewer agent against decide's code and parity's README: every command, output line, exit code and path matches the code, nothing parity-only was copied, and each part reads clearly to a newcomer; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+
+[[step]]
+label = "Write"
+goal = "Reopen README.md in Zed at the new parts, list them in chat, then run saga advance and wait for the user to sign off in the window"
+check = { gate = "user_review" }
+
+[[step]]
+saga = "commit"

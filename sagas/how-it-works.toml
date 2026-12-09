@@ -1,0 +1,40 @@
+version = 1
+name = "How decide works"
+
+[[step]]
+label = "Intro"
+goal = "Rewrite the introduction before ## Background of README.md so a newcomer understands the matching in a few lines: a decision names its files and states its rule as data, two decisions are compared only where their globs match a shared file, and a clash on one setting or string fails the check; use one small example such as two decisions setting a background color, keep it plain with no selling, true to the code and keeping every decision's required text; reopen README.md in Zed after each edit"
+check = { gate = "command_succeed", run = "awk '/^## /{exit} {print}' README.md > .saga/intro-after.md && git show HEAD:README.md | awk '/^## /{exit} {print}' > .saga/intro-before.md && ! cmp -s .saga/intro-before.md .saga/intro-after.md && test README.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+id = "c1"
+
+[[step]]
+label = "How it works"
+goal = "Add a ## How it works section to README.md after ## Usage, walking through one run of decide check step by step: globs expanded against the files on disk minus ignore, files grouped by the decisions that govern them, each group's claims compared, and what a conflict line names; include a worked example of two conflicting decisions and their output, and state plainly what it does not catch: decisions about the same thing on different files, decisions using different setting names, and whether files obey the claims; true to src/check and src/files"
+check = { gate = "command_succeed", run = "grep -q '^## How it works$' README.md && test README.md -nt \"$SAGA_STATE\" && scripts/check decisions" }
+id = "c2"
+
+[[step]]
+goal = "Review the new introduction and How it works section with the reviewer agent against src/check, src/files and src/cli: every step, example output and limit matches the code, and a newcomer can follow the matching on one read; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c3"
+
+[[step]]
+goal = "Reopen README.md in Zed at the introduction and at How it works, then run saga advance and wait for the user to sign off in the window"
+check = { gate = "user_review" }
+id = "c4"
+
+[[step]]
+label = "Paths"
+goal = "Review the introduction's file-by-file table with the reviewer agent against src/check and src/files: each file lists exactly the decisions whose globs match it, each verdict matches what check compares, and the output line matches the code; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c6"
+
+[[step]]
+label = "Paths"
+goal = "Reopen README.md in Zed at the file-by-file table, then run saga advance and wait for the user to sign off in the window"
+check = { gate = "user_review" }
+id = "c7"
+
+[[step]]
+saga = "commit"
+id = "c5"
