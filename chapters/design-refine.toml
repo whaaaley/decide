@@ -2,7 +2,7 @@ version = 1
 name = "Design refinement"
 
 [[step]]
-goal = "Refine the design the user accepted, recorded in PLAN.md and its design note under ~/work/.notes, with the change the user asked for: update both in step, keep the rest unchanged in substance, and state in chat what changed and why; open the note in Zed"
+goal = "Refine the design the user accepted, recorded in PLAN.md and the design note PLAN.md names, with the change the user asked for: update both in step, keep the rest unchanged in substance, and state in chat what changed and why; open the note in Zed"
 # Why: a design changed mid-build without a record leaves the tests and code following a plan nobody reviewed.
 check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && test -n \"$(find \"$HOME/work/.notes\" -maxdepth 1 -name '*.md' -newer \"$SAGA_STATE\")\"" }
 

@@ -15,7 +15,7 @@ goal = "Review the reproducing tests with the reviewer agent, fixing each findin
 check = { gate = "agent_review" }
 
 [[step]]
-goal = "Fix each bug at its cause until format, vet, tests and decide's own decision checks pass"
+goal = "Fix each bug at its cause until format, vet, tests and the project's decision checks pass"
 # Why: the fix lands only once every check holds, the reproducing tests included.
 check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 

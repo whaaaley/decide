@@ -2,7 +2,7 @@ version = 1
 name = "Docs"
 
 [[step]]
-goal = "Write the work into README.md as the contract, what it does, its commands, output and refusals, into SKILL.md as what an agent running decide needs, and into PLAN.md's design and build order"
+goal = "Write the work into README.md as the contract, what it does, its commands, output and refusals, into SKILL.md as what an agent using the project needs, and into PLAN.md's design and build order"
 # Why: the docs are the contract the decisions, tests and code all answer to, so both change before anything else.
 check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && test SKILL.md -nt \"$SAGA_STATE\" && test PLAN.md -nt \"$SAGA_STATE\"" }
 

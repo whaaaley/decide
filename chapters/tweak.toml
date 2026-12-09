@@ -5,7 +5,7 @@ name = "Tweak"
 saga = "decisions"
 
 [[step]]
-goal = "Make the small change, adding no command, flag, output or refusal, until format, vet, tests and decide's own decision checks pass"
+goal = "Make the small change, adding no command, flag, output or refusal, until format, vet, tests and the project's decision checks pass"
 # Why: a change that alters the contract needs the docs and failing tests of a feature, so a tweak stays inside it.
 check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions && git diff --quiet -- README.md" }
 
