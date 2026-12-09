@@ -242,6 +242,24 @@ func TestSealRequestFolder(t *testing.T) {
 			t.Fatal("the old requests folder is still there")
 		}
 	})
+
+	t.Run("keeps the state of a project nested at the old requests folder's path", func(t *testing.T) {
+		at := pinnedProject(t, claimed)
+		nested := place{root: filepath.Join(at.root, "requests"), state: at.state}
+		secret := filepath.Join(nested.folder(), "secret")
+		if err := os.MkdirAll(filepath.Dir(secret), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(secret, []byte("kept\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "", "check")
+
+		if got, err := os.ReadFile(secret); err != nil || string(got) != "kept\n" {
+			t.Fatalf("want the nested project's secret kept, got %q, %v after %d, %s", got, err, code, out)
+		}
+	})
 }
 
 func TestSealDecide(t *testing.T) {

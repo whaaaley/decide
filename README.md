@@ -294,7 +294,9 @@ The request folder is `$XDG_STATE_HOME/saga/unlock/<project>/decide/`, or `$HOME
 Each file is written under a temporary name and then renamed into place.
 [saga](https://github.com/whaaaley/saga)'s window reads each tool's requests from that tool's own folder under the project, and shows each request as a row with Accept and Reject.
 decide writes the same files whether or not a window reads them.
-An older decide kept requests in a `requests/` folder in its own state folder; decide removes that folder, since no record names those requests now.
+An older decide kept requests in a `requests/` folder in its own state folder, and no record names those requests now.
+decide deletes only the regular files in that folder named as an old request, a 16-digit hex id with `.key` or `.toml`, and removes the folder only once it is empty.
+The same path is the state folder of a project nested at `<project>/requests`, whose state must stay.
 
 - `<id>.key` holds the request's key, one line of 32 random hex digits; the state keeps only its SHA-256.
 - `<id>.toml` holds `tool` (always `"decide"`), `project`, `kind` (`list-changed`, `decision-changed`, `decision-removed`, `decision-added` or `unpinned`), `title` (the refusal's first line), `detail` (the pinned value and the current value), and `binding`, the SHA-256 of the kind, the entry and its current value.

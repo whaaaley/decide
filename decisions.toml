@@ -526,3 +526,19 @@ body = """
 Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
 A toy example hides why a project would log the decision at all, which is what a reader needs to see.
 """
+
+[[decision]]
+id = "D-0031"
+title = "Remove only an older decide's request files"
+files = ["README.md"]
+decided_by = "Claude"
+date = 2026-12-09
+claims = [
+  { op = "contains", value = "decide deletes only the regular files in that folder named as an old request" },
+  { op = "not contains", value = "decide removes that folder, since no record names those requests now" },
+]
+body = """
+An older decide kept requests in a requests/ folder inside its state folder, and decide removes that folder when it opens the state.
+The same path is the state folder of a project nested at <project>/requests, so removing it whole deleted that project's state.
+decide deletes only regular files named as an old request, a 16-digit hex id with .key or .toml, and removes the folder only once it is empty, as parity does since its commit 5ccc1b8.
+"""
