@@ -4,8 +4,8 @@ name = "No legacy handling"
 [[step]]
 id = "scope"
 label = "Scope"
-goal = "Record in PLAN.md under ## No legacy handling what goes, matching parity v0.1.12 (4ff595d) and parity's D-0032: removeOldRequests, oldRequestPattern and their call in src/trust/trust.go; Decision.Window's omitempty; the version 1 hints in src/decisions/decisions.go, its version-1 field list and the 'X is replaced by' reports, so a version 1 log is refused like any other version and an old field is an unknown key; the tests that cover them; and the README and SKILL.md text describing them"
-check = { gate = "command_succeed", run = "grep -q '^## No legacy handling$' PLAN.md" }
+goal = "Record in PLAN.md under ## No legacy handling every path in the project's non-test source that reads, converts, explains or cleans up what an older version left behind, such as an old file or state layout, a hint for an old format, an old field reported by its replacement, or an optional field kept so old records still verify, with the tests and README and SKILL text that cover each"
+check = { gate = "command_succeed", run = "awk '/^## No legacy handling$/{f=1;next} /^## /{f=0} f && /^- /{n++} END{exit n<1}' PLAN.md" }
 
 [[step]]
 id = "decisions"
@@ -17,21 +17,21 @@ saga = "decisions"
 id = "docs"
 needs = ["decisions"]
 label = "Docs"
-goal = "Remove from README.md and SKILL.md every sentence about an older decide or a version 1 log, keeping each refusal decide still makes stated exactly as the code prints it"
-check = { gate = "command_succeed", run = "! grep -niE 'older decide|version 1|became (a table|rules|claims)|is replaced by' README.md SKILL.md" }
+goal = "Remove from README.md and SKILL.md every sentence about an older version or format, keeping each refusal the tool still makes stated exactly as the code prints it"
+check = { gate = "command_succeed", run = "! grep -niwE 'older (version|format)|legacy|is replaced by' README.md SKILL.md && ! git diff --quiet HEAD -- README.md SKILL.md" }
 
 [[step]]
 id = "code"
 needs = ["docs"]
 label = "Code"
-goal = "Remove the legacy handling PLAN.md lists from src/, making src/trust/trust.go match parity's copy apart from the name, and remove or rewrite the tests that cover it, until format, lint, tests, structure and the project's decision checks pass"
-check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check structure && scripts/check decisions && ! grep -rniE 'older|legacy|version 1|replaced by|became' src --include=*.go --exclude=*_test.go && parity check > /dev/null" }
+goal = "Remove every path PLAN.md lists from the source and the tests that cover it, until format, lint, tests, structure and the project's decision checks pass"
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check structure && scripts/check decisions && ! git diff --quiet HEAD -- src && ! grep -rniwE 'older (version|format)|legacy|is replaced by' src --include=*.go --exclude=*_test.go" }
 
 [[step]]
 id = "review"
 needs = ["code"]
 label = "Review"
-goal = "Review the change with the reviewer agent against PLAN.md, decisions.toml, README.md and parity's src/trust/trust.go: nothing legacy remains in non-test src, every current refusal is documented as printed, no test was weakened beyond removing legacy cases, and trust.go matches parity's; fix each finding and mark it with saga resolve, looping until it comes back clean"
+goal = "Review the change with the reviewer agent against PLAN.md, decisions.toml and README.md: nothing reading, converting, explaining or cleaning up an older version remains in non-test source, every current refusal is documented as printed, and no test was weakened beyond removing those cases; fix each finding and mark it with saga resolve, looping until it comes back clean"
 check = { gate = "agent_review" }
 
 [[step]]
