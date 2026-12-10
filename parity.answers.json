@@ -31,30 +31,12 @@
   },
   "sagas": {
     "files": {
-      "sagas/align-decide.toml": {
-        "file": [
-          {
-            "why": "parity's record of landing decide's batches and its chapter cleanup",
-            "verdict": "project",
-            "behavior": "parity receives and lands changes decide's comparison sends it"
-          }
-        ]
-      },
       "sagas/build.toml": {
         "file": [
           {
             "why": "decide's build plan: its milestones, prototype migration and commands",
             "verdict": "project",
             "behavior": "decide builds its own CLI commands and verify plan"
-          }
-        ]
-      },
-      "sagas/chapters-pass.toml": {
-        "file": [
-          {
-            "why": "parity's record of landing decide's batches and its chapter cleanup",
-            "verdict": "project",
-            "behavior": "parity receives and lands changes decide's comparison sends it"
           }
         ]
       },
