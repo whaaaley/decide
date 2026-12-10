@@ -589,3 +589,18 @@ body = """
 decisions.toml opens with version = 2, and decide refuses a log with a missing or different version, naming only the version it reads.
 The rules engine changed the schema, which is what the version exists to mark, and D-0032 drops any hint for an older format.
 """
+
+[[decision]]
+id = "D-0034"
+title = "No UI"
+files = ["chapters/*.toml", "sagas/*.toml"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?)\\b" },
+]
+body = """
+decide is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
+It keeps every saga and chapter that is reusable across projects, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
+It rejects carrying parity's UI chapters for parity alone.
+"""

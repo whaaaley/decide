@@ -31,12 +31,30 @@
   },
   "sagas": {
     "files": {
-      "sagas/build.toml": {
+      "chapters/screens.toml": {
         "file": [
           {
-            "why": "decide's build plan: its milestones, prototype migration and commands",
+            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
             "verdict": "project",
-            "behavior": "decide builds its own CLI commands and verify plan"
+            "behavior": "decide has no UI, so it runs no UI or screen steps"
+          }
+        ]
+      },
+      "chapters/ui-feature.toml": {
+        "file": [
+          {
+            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
+            "verdict": "project",
+            "behavior": "decide has no UI, so it runs no UI or screen steps"
+          }
+        ]
+      },
+      "chapters/ui-tweak.toml": {
+        "file": [
+          {
+            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
+            "verdict": "project",
+            "behavior": "decide has no UI, so it runs no UI or screen steps"
           }
         ]
       },
@@ -46,15 +64,6 @@
             "why": "decide's backbone saga, kept by decision D-0005",
             "verdict": "project",
             "behavior": "decide grows its own build through one backbone saga"
-          }
-        ]
-      },
-      "sagas/reusable.toml": {
-        "file": [
-          {
-            "why": "decide's record of making its own sagas and chapters reusable",
-            "verdict": "project",
-            "behavior": "decide's cleanup names decide's own kept sagas"
           }
         ]
       }
