@@ -597,10 +597,10 @@ files = ["chapters/*.toml", "sagas/*.toml"]
 decided_by = "Dustin"
 date = 2026-12-10
 claims = [
-  { op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?)\\b" },
+  { op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?|pen|frames?)\\b" },
 ]
 body = """
 decide is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
-It keeps every saga and chapter that is reusable across projects, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
+It commits only the sagas and chapters decide itself runs again, since no other project installs them, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
 It rejects carrying parity's UI chapters for parity alone.
 """

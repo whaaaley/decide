@@ -31,33 +31,6 @@
   },
   "sagas": {
     "files": {
-      "chapters/screens.toml": {
-        "file": [
-          {
-            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
-            "verdict": "project",
-            "behavior": "decide has no UI, so it runs no UI or screen steps"
-          }
-        ]
-      },
-      "chapters/ui-feature.toml": {
-        "file": [
-          {
-            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
-            "verdict": "project",
-            "behavior": "decide has no UI, so it runs no UI or screen steps"
-          }
-        ]
-      },
-      "chapters/ui-tweak.toml": {
-        "file": [
-          {
-            "why": "decide is a CLI with no UI (D-0034); UI chapters are parity's",
-            "verdict": "project",
-            "behavior": "decide has no UI, so it runs no UI or screen steps"
-          }
-        ]
-      },
       "sagas/decide.toml": {
         "file": [
           {
