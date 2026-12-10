@@ -57,6 +57,15 @@
             "behavior": "decide releases through publish alone"
           }
         ]
+      },
+      "sagas/wrap-up.toml": {
+        "file": [
+          {
+            "why": "parity's uncommitted one-off wrap-up saga; forget once parity trashes it",
+            "verdict": "project",
+            "behavior": "parity's own one-off wrap-up run"
+          }
+        ]
       }
     },
     "patterns": {}
