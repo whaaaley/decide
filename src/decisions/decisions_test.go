@@ -46,20 +46,10 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a version 1 log naming what changed", func(t *testing.T) {
-		_, err := load(t, "version = 1\nkeys = []\nunclaimed = []\nignore = []\n")
+	t.Run("reports a field outside the schema as an unknown key", func(t *testing.T) {
+		problems, err := load(t, header+decision+"requires_text = [\"x\"]\n")
 
-		var refusal Refusal
-		if !errors.As(err, &refusal) || !strings.Contains(refusal.Message, "this decide reads version 2") || !strings.Contains(refusal.Message, "keys became a table") || !strings.Contains(refusal.Message, "claims") {
-			t.Fatalf("err = %v, want a version 2 refusal naming the changes", err)
-		}
-	})
-
-	t.Run("reports each old claim field naming its replacement", func(t *testing.T) {
-		problems, err := load(t, header+decision+"sets = { \"test.coverage\" = 1 }\nrequires_text = [\"x\"]\n")
-
-		want := []string{"D-0001: requires_text is replaced by claims", "D-0001: sets is replaced by rules"}
-		if err != nil || !slices.Equal(problems, want) {
+		if want := []string{"D-0001: unknown key requires_text"}; err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("problems %v err %v, want %v", problems, err, want)
 		}
 	})

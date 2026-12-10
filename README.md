@@ -80,7 +80,7 @@ That file holds all of decide's configuration as well as the log; decide reads n
   - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k>`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
-  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`. For a version 1 log, the message also lists what changed: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
+  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
 
 ### Guidance for agents
 
@@ -144,7 +144,6 @@ The problem names the key, the decision's id if it has one, and the line number 
 `ignore` lists globs of files no decision governs.
 `version` is the log format's version, an integer, which is 2 today.
 decide refuses a log with any other version, or none, and exits 2.
-For a version 1 log, decide names what changed: `keys` became a table, `sets`, `caps` and `floors` became `rules`, and the four text and pattern fields became `claims`.
 `unclaimed` and `ignore` are required arrays of strings, and `[keys]` is a required table.
 `unclaimed`, `ignore` and `[keys]` come before the first `[[decision]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
@@ -181,7 +180,7 @@ A choice that differs by path is written as two decisions.
 A conflict line names the decisions, the key, and the shared files or the project:
 
 ```
-Conflict: D-0001 and D-0002 cannot both hold for test.coverage on src/legacy/old.go, src/legacy/report.go
+Conflict: D-0001 and D-0002 cannot both hold for test.coverage on src/reports/daily.go, src/reports/weekly.go
 Conflict: D-0004 and D-0009 cannot both hold for db.engine across the project
 ```
 
@@ -229,7 +228,6 @@ Which files a folder should hold is left to a structural checker such as konsist
 - active decisions whose rules on one key no single value satisfies, compared per file for a `file` key and across the project for a `project` key, as [Rules](#rules) describes;
 - two active decisions that govern a shared file where one claims `contains x` and the other `not contains x`, or `matches p` and `not matches p`, written exactly the same;
 - a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;
-- a decision still using `requires_text`, `forbids_text`, `requires_pattern` or `forbids_pattern`, naming `claims` as the replacement.
 
 A rule conflict line names every decision involved and the key, then the shared files or `across the project`.
 A claim conflict line names both decisions and every shared file.
@@ -294,9 +292,6 @@ The request folder is `$XDG_STATE_HOME/saga/unlock/<project>/decide/`, or `$HOME
 Each file is written under a temporary name and then renamed into place.
 [saga](https://github.com/whaaaley/saga)'s window reads each tool's requests from that tool's own folder under the project, and shows each request as a row with Accept and Reject.
 decide writes the same files whether or not a window reads them.
-An older decide kept requests in a `requests/` folder in its own state folder, and no record names those requests now.
-decide deletes only the regular files in that folder named as an old request, a 16-digit hex id with `.key` or `.toml`, and removes the folder only once it is empty.
-The same path is the state folder of a project nested at `<project>/requests`, whose state must stay.
 
 - `<id>.key` holds the request's key, one line of 32 random hex digits; the state keeps only its SHA-256.
 - `<id>.toml` holds `tool` (always `"decide"`), `project`, `kind` (`list-changed`, `decision-changed`, `decision-removed`, `decision-added` or `unpinned`), `title` (the refusal's first line), `detail` (the pinned value and the current value), and `binding`, the SHA-256 of the kind, the entry and its current value.
@@ -394,9 +389,9 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 
 **`decisions.toml: decision D-0007 changed outside decide`.** The log was edited by hand. Put the entry back the way it was, or have the user accept or reject the request decide filed.
 
-**`decide: decisions.toml has version 1, and this decide reads version 2`.** The log was written for an older decide. Move `keys` into a `[keys]` table, turn `sets`, `caps` and `floors` into `rules`, and turn the four text and pattern fields into `claims`, as [The log](#the-log) shows.
+**`decide: decisions.toml has version <v>, and this decide reads version 2`.** The log is not in the format this decide reads. Rewrite it in the format [The log](#the-log) shows; decide reads no other format.
 
-**`go install github.com/whaaaley/decide@latest` installs an older version.** The Go module proxy can take a while to learn about a new release. Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.4`, or try again later.
+**`go install github.com/whaaaley/decide@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release. Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.4`, or try again later.
 
 ## License
 

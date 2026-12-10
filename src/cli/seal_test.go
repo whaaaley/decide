@@ -225,41 +225,6 @@ func TestSealRequestFolder(t *testing.T) {
 		}
 	})
 
-	t.Run("removes requests an older decide left in its own state folder", func(t *testing.T) {
-		at := pinnedProject(t, claimed)
-		old := filepath.Join(at.folder(), "requests")
-		if err := os.MkdirAll(old, 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(old, "0123456789abcdef.key"), []byte("k\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-
-		code, out := at.run(t, "", "check")
-
-		expect(t, code, out, 0)
-		if _, err := os.Stat(old); err == nil {
-			t.Fatal("the old requests folder is still there")
-		}
-	})
-
-	t.Run("keeps the state of a project nested at the old requests folder's path", func(t *testing.T) {
-		at := pinnedProject(t, claimed)
-		nested := place{root: filepath.Join(at.root, "requests"), state: at.state}
-		secret := filepath.Join(nested.folder(), "secret")
-		if err := os.MkdirAll(filepath.Dir(secret), 0o700); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(secret, []byte("kept\n"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-
-		code, out := at.run(t, "", "check")
-
-		if got, err := os.ReadFile(secret); err != nil || string(got) != "kept\n" {
-			t.Fatalf("want the nested project's secret kept, got %q, %v after %d, %s", got, err, code, out)
-		}
-	})
 }
 
 func TestSealDecide(t *testing.T) {

@@ -49,6 +49,14 @@
           }
         ]
       },
+      "sagas/no-legacy.toml": {
+        "file": [
+          {
+            "why": "reusable no-legacy saga; parity copies it once decide commits it",
+            "verdict": "reference"
+          }
+        ]
+      },
       "sagas/reusable.toml": {
         "file": [
           {

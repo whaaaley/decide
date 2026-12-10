@@ -139,14 +139,6 @@ func TestRefusals(t *testing.T) {
 		expect(t, code, out, 2, "and this decide reads version 2")
 	})
 
-	t.Run("refuses a version 1 log naming what changed", func(t *testing.T) {
-		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", "version = 1", 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 2, "this decide reads version 2", "keys became a table", "rules", "claims")
-	})
 }
 
 func TestCheckPasses(t *testing.T) {

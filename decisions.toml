@@ -461,6 +461,7 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-09
 supersedes = "D-0018"
+superseded_by = "D-0033"
 claims = [
   { op = "contains", value = "version = 2" },
   { op = "contains", value = "decide refuses a log with any other version" },
@@ -533,6 +534,7 @@ title = "Remove only an older decide's request files"
 files = ["README.md"]
 decided_by = "Claude"
 date = 2026-12-09
+superseded_by = "D-0032"
 claims = [
   { op = "contains", value = "decide deletes only the regular files in that folder named as an old request" },
   { op = "not contains", value = "decide removes that folder, since no record names those requests now" },
@@ -541,4 +543,49 @@ body = """
 An older decide kept requests in a requests/ folder inside its state folder, and decide removes that folder when it opens the state.
 The same path is the state folder of a project nested at <project>/requests, so removing it whole deleted that project's state.
 decide deletes only regular files named as an old request, a 16-digit hex id with .key or .toml, and removes the folder only once it is empty, as parity does since its commit 5ccc1b8.
+"""
+
+[[decision]]
+id = "D-0032"
+title = "No legacy handling"
+files = ["src/**"]
+except = ["src/**/*_test.go", "src/testtree/**"]
+decided_by = "Dustin"
+date = 2026-12-10
+supersedes = "D-0031"
+claims = [
+  { op = "not matches", value = "(?i)\\bolder[ ](decide|version|format)" },
+  { op = "not matches", value = "(?i)previous[ ](decide|version|format)" },
+  { op = "not matches", value = "(?i)legacy" },
+  { op = "not matches", value = "(?i)backwards?[ -]compat" },
+  { op = "not matches", value = "(?i)deprecat" },
+  { op = "not matches", value = "(?i)migrat(e|ion)" },
+  { op = "not matches", value = "(?i)no longer (written|used|supported)" },
+  { op = "not matches", value = "(?i)is replaced by" },
+  { op = "not matches", value = "(?i)version 1" },
+  { op = "not matches", value = "omitempty" },
+  { op = "not matches", value = "store\\.folder, \"requests\"" },
+]
+body = '''
+decide reads only the files and state the current version writes, with no code that loads, converts, explains or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
+A change to a stored format or location breaks an old install outright: a log in an old format is refused like any unsupported one, an old field is an unknown key, and the user clears old state by hand.
+It rejects keeping a reader or a hint for an old format until nobody uses it, which no one ever checks, and matches parity's decision of the same name.
+Beyond its wording, the claims ban the two removed paths themselves: an omitempty field kept so an old record still verifies, and a cleanup of the old requests folder in decide's state folder.
+'''
+
+[[decision]]
+id = "D-0033"
+title = "The log is format version 2"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+supersedes = "D-0027"
+claims = [
+  { op = "contains", value = "version = 2" },
+  { op = "contains", value = "decide refuses a log with any other version" },
+  { op = "not matches", value = "(?i)version 1" },
+]
+body = """
+decisions.toml opens with version = 2, and decide refuses a log with a missing or different version, naming only the version it reads.
+The rules engine changed the schema, which is what the version exists to mark, and D-0032 drops any hint for an older format.
 """

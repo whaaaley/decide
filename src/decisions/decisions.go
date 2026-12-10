@@ -80,12 +80,6 @@ var fields = map[string]bool{
 	"supersedes": true, "superseded_by": true, "body": true, "rules": true, "claims": true,
 }
 
-// Version 1 fields, each named with the version 2 field that replaced it.
-var replaced = map[string]string{
-	"requires_text": "claims", "forbids_text": "claims", "requires_pattern": "claims", "forbids_pattern": "claims",
-	"sets": "rules", "caps": "rules", "floors": "rules",
-}
-
 // The operators a rule may use, each with the value it takes.
 var ruleOps = map[string]string{
 	"=": "single", "!=": "single", "<": "number", "<=": "number", ">": "number", ">=": "number", "in": "list", "not in": "list",
@@ -120,11 +114,7 @@ func Load(dir string) (Log, []string, []byte, error) {
 		if value, present := raw["version"]; present {
 			shown = fmt.Sprintf("%#v", value)
 		}
-		message := fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shown, Version)
-		if isInt && version == 1 {
-			message += "; since version 1, keys became a table, sets, caps and floors became rules, and the four text and pattern fields became claims"
-		}
-		return Log{}, nil, text, Refusal{message}
+		return Log{}, nil, text, Refusal{fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shown, Version)}
 	}
 	var problems []string
 	for _, key := range sortedKeys(raw) {
@@ -168,9 +158,7 @@ func readDecision(index int, table map[string]any, problems *[]string) Decision 
 		*problems = append(*problems, name+": "+message)
 	}
 	for _, key := range sortedKeys(table) {
-		if replacement, old := replaced[key]; old {
-			report(key + " is replaced by " + replacement)
-		} else if !fields[key] {
+		if !fields[key] {
 			report("unknown key " + key)
 		}
 	}

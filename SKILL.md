@@ -31,7 +31,7 @@ Leave `[keys]`, `unclaimed` and `ignore` for the user to widen, showing the user
 An agent widening any of them weakens what check requires without the user's sign-off
 
 Write a new log as `version = 2`, with `unclaimed`, `ignore` and a `[keys]` table before the first `[[decision]]`, as the README's log example shows
-decide refuses any other version, naming what changed when the log is version 1
+decide refuses any other version and reads no other format
 
 Follow the `next:` line decide prints after every run except a successful `decide decide`, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
