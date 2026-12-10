@@ -497,6 +497,7 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-09
 supersedes = "D-0028"
+superseded_by = "D-0037"
 claims = [
   { op = "contains", value = "`rules`: a list of tables, each `{ key, op, value }`" },
   { op = "contains", value = "| `not in` | non-empty list of one type | none of the listed values |" },
@@ -603,4 +604,57 @@ body = """
 decide is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
 It commits only the sagas and chapters decide itself runs again, since no other project installs them, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
 It rejects carrying parity's UI chapters for parity alone.
+"""
+
+[[decision]]
+id = "D-0035"
+title = "check tests claims against the files"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "It tests each active decision's claims against the files the decision governs." },
+]
+body = """
+decide check tests every active decision's claims against the files it governs: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
+The claims-against-files experiment showed only decide tested its claims, through an uncommitted prototype, while parity, saga, viewport and components ran decide check alone, so a claim their files broke passed unnoticed.
+It rejects a separate decide verify command, since every repository already runs decide check, and keeping the prototype beside it.
+"""
+
+[[decision]]
+id = "D-0036"
+title = "Claim contradictions are decided by containment"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "contradict when every text the required claim accepts is one the forbidden claim forbids" },
+  { op = "contains", value = "names both claims and an example text" },
+]
+body = """
+A required and a forbidden claim contradict when every text the required claim accepts is one the forbidden claim forbids, whatever their wording, decided exactly on automata with anchors and word boundaries, and only when the required claim's files all lie inside the forbidden claim's.
+A conflict line names both claims and an example text; a search past its fixed limit is a warning, never a failure, and a required pattern no text can match is its own problem.
+It replaces comparing claims by exact text, which missed every contradiction written two ways, and rejects SMT solving, which timed out in the experiments, and checking pairs that merely share a file or a glob, which reported independent decisions.
+"""
+
+[[decision]]
+id = "D-0037"
+title = "Rules and claims replace the old claim fields"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+supersedes = "D-0029"
+claims = [
+  { op = "contains", value = "`rules`: a list of tables, each `{ key, op, value }`" },
+  { op = "contains", value = "| `not in` | non-empty list of one type | none of the listed values |" },
+  { op = "contains", value = "`except` optionally lists globs" },
+  { op = "contains", value = "`claims`: a list of tables, each `{ op, value }`" },
+  { op = "contains", value = "| `not matches` | regular expression | no governed file matches it |" },
+  { op = "not contains", value = "`sets`: a table of setting keys" },
+  { op = "not contains", value = "`requires_text`: some governed file contains" },
+]
+body = """
+A decision states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and decide needs no parser.
+Rules on one key conflict when no single value satisfies them all, per file for a file key and across the project for a project key; claims conflict as D-0036 decides, by containment over the required claim's whole scope.
+The user accepted the rules design on 2026-12-09 and refined it the same day to group the four text and pattern fields into claims, mirroring rules; the design is in ~/work/.notes/0305_decide-rules-engine.md.
 """

@@ -15,8 +15,8 @@ A decision with no rules or claims is judged only by a reader, so check reports 
 Write each rule or claim as the decision itself, a rule `{ key, op, value }` or a claim `{ op, value }` that holds exactly when the decision is followed
 A claim that holds whatever the code does passes every check while the decision is broken
 
-Test a claim against the files yourself, by reading them or searching them, since `decide check` compares claims between decisions but does not read the files to test them
-A claim the files break passes `decide check` while the decision is broken
+Fix a claim `decide check` reports as broken by changing the files to follow it, or by superseding its decision with one the user accepts, never by loosening the claim
+check tests every claim against its governed files, so a claim edited to pass reads as a decision followed when it is not
 
 Split a choice that differs by path into two decisions, using `except` to leave files out, rather than one decision with mixed rules
 Every rule in a decision applies to every file it governs, so a mixed decision conflicts with itself

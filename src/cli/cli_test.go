@@ -148,6 +148,19 @@ func TestCheckPasses(t *testing.T) {
 		expect(t, code, out, 0)
 		expectLine(t, out, "0 active decisions have no claim:", "none")
 	})
+	t.Run("prints an undecided pair as a warning and still passes", func(t *testing.T) {
+		wide := strings.Repeat("(a|b)", 24)
+		files := logWith(
+			decision("D-0001", `["src/c.txt"]`, `claims = [{ op = "matches", value = "(a|b)*a`+wide+`" }]`),
+			decision("D-0002", `["src/c.txt"]`, `claims = [{ op = "not matches", value = "(a|b)*b`+wide+`" }]`),
+		)
+		files["src/c.txt"] = strings.Repeat("a", 25)
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 0)
+		expectLine(t, out, "warning: D-0001 and D-0002 were not decided within the search limit")
+	})
 }
 
 func TestCheckSchema(t *testing.T) {

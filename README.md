@@ -16,14 +16,15 @@ Each decision then states its rule as plain data instead of prose:
 - a rule fixes or limits a named setting, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - a claim states what the files hold, such as `{ op = "not contains", value = "panic(" }`.
 
-`decide check` reads the log and reports two kinds of problem:
+`decide check` reads the log and reports three kinds of problem:
 
 - decisions that contradict each other, such as a decision saying coverage is at least 80 and another decision, on the same files, saying coverage is at most 50;
+- claims the files break, such as a decision saying no file holds `panic(` while one does;
 - stale entries, such as a decision whose globs match no file because the files were moved or deleted.
 
 No language model is involved.
 The comparisons are fixed, so the same log and files always give the same problems.
-decide does not read a decision's prose, and it does not yet check a file's content against a claim.
+decide does not read a decision's prose.
 
 decide is meant to be run by an AI agent in a loop: run `decide check`, fix each problem it reports, and run `decide check` again until it passes.
 Because an agent could also make the check pass by editing the log, decide remembers the log as you last accepted it.
@@ -132,7 +133,7 @@ Any amount of free text: the decision, why, and what it rejected.
 - `decided_by` names who decided, a person or an agent, and `date` is a TOML date.
 - `supersedes` and `superseded_by` name another decision's id; a decision with `superseded_by` is inactive.
 - `body` is free text of any length, which decide never reads.
-- A decision may hold `rules`, `claims`, or both. `decide check` compares rules and claims between decisions, but does not yet read the files to test claims:
+- A decision may hold `rules`, `claims`, or both. `decide check` compares rules and claims between decisions, and tests each claim against the files:
   - `claims`: a list of tables, each `{ op, value }`, stating what the governed files hold, as [Claims](#claims) describes;
   - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
@@ -199,8 +200,27 @@ A claim has the same shape as a rule but no key, because a claim is about what t
 | `matches` | regular expression | some governed file matches it, where `^` and `$` match at every line boundary |
 | `not matches` | regular expression | no governed file matches it |
 
-`decide check` does not read the files to test claims.
-Instead, `decide check` compares claims between decisions, reporting two decisions that share a file where the first decision claims `contains x` or `matches p` and the second decision claims `not contains x` or `not matches p`.
+`decide check` uses claims in two ways.
+
+It tests each active decision's claims against the files the decision governs.
+A `contains` or `matches` claim fails when no governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
+
+```
+D-0021: contains "decide check" is held by no governed file
+D-0030: not contains "\"blue\"" is held by src/theme.go, src/view.go
+```
+
+It also compares claims between decisions, to find two that no files could ever satisfy together.
+A required claim, `contains` or `matches`, and a forbidden claim, `not contains` or `not matches`, contradict when every text the required claim accepts is one the forbidden claim forbids, however the two are written: `contains "foo"` and `not matches "f.o"` contradict, while `contains "foo"` and `not contains "bar"` do not.
+The pair is compared only when every file the required claim governs is also governed by the forbidden claim, since a required claim holds as long as some governed file holds it.
+A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `D-0004: matches "^a^" can hold on no file` and is not compared with any forbidden claim, so every conflict line has an example.
+A conflict line names both claims and an example text the first requires and the second forbids, written in Go's quoted form on one line:
+
+```
+Conflict: D-0002 and D-0009 cannot both hold on src/review.go: D-0002 contains "--agent codex" requires "--agent codex", which D-0009 not matches "--agent \\w+" forbids
+```
+
+Deciding a pair can take too long when both patterns are large; past a fixed limit, `stateLimit` in `src/claims/overlap.go`, check prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
 
 ### Which files a glob matches
 
@@ -226,11 +246,13 @@ Which files a folder should hold is left to a structural checker such as konsist
 - a glob matching no file;
 - a `supersedes` or `superseded_by` link naming no decision, or naming a decision whose opposite field does not name the first decision back;
 - active decisions whose rules on one key no single value satisfies, compared per file for a `file` key and across the project for a `project` key, as [Rules](#rules) describes;
-- two active decisions that govern a shared file where one claims `contains x` and the other `not contains x`, or `matches p` and `not matches p`, written exactly the same;
+- a required and a forbidden claim of two active decisions that no text can satisfy together, where every file the required claim governs is governed by the forbidden one, as [Claims](#claims) describes;
+- a `matches` claim whose pattern no text can match;
+- a `contains` or `matches` claim no governed file holds, or a `not contains` or `not matches` claim some governed file holds;
 - a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;
 
 A rule conflict line names every decision involved and the key, then the shared files or `across the project`.
-A claim conflict line names both decisions and every shared file.
+A claim conflict line names both decisions, every shared file, both claims and an example text.
 After its problems, check prints `<n> active decisions have no claim:` followed by their ids, or `none`.
 check lists the ids of active decisions without rules or claims because only a person can judge whether decisions without rules or claims are right.
 When the log has schema problems, check says the count is unknown until the schema problems are fixed.
@@ -338,7 +360,7 @@ Each tool below shaped part of its design, and each entry says which part.
 - [adr-tools](https://github.com/npryce/adr-tools) writes each architecture decision record as a markdown file and links a new record to one it supersedes. decide keeps that supersede link, and checks that both records name each other.
 - [log4brains](https://github.com/thomvaill/log4brains) creates records and publishes them as a website. log4brains does not check a record against another record or against code.
 - [MADR](https://github.com/adr/madr) is a markdown template for one record, with fields for the decision's context, the options weighed and the outcome. MADR is a format rather than a tool, so nothing checks it. decide's `body` holds that same prose, and adds the claims a command can check.
-- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same problems: two decisions whose claims cannot both hold fail `decide check`. Checking a file's content against a claim is planned as `decide verify`, which is not built yet.
+- [mcp-adr-analysis-server](https://github.com/tosin2013/mcp-adr-analysis-server) has a language model judge decisions against code and against each other. decide instead has each decision state claims a command checks, so the same log and files always give the same problems: two decisions whose claims cannot both hold fail `decide check`.
 
 ### Pattern checkers
 
@@ -376,7 +398,7 @@ Run each check from the repository's root:
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`. Tests that need files build them in their own temporary folders.
 - `scripts/check structure` runs konsistent against `konsistent.json`. `scripts/check structure` is the only check that needs Node: run `pnpm install` once first to install konsistent.
-- `scripts/check decisions` runs `decide check` on decide's own log, then a prototype's content check from `poc/`, which is not in the repository, so this check runs only on the maintainer's machine.
+- `scripts/check decisions` runs `decide check` on decide's own log.
 
 ## Code style
 

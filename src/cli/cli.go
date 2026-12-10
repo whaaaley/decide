@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/whaaaley/decide/src/check"
@@ -48,7 +50,14 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 		if err != nil {
 			return refusal(stdout, "decide: "+err.Error(), "decide could not list the project's files", "fix what the line above names, then run decide check again")
 		}
-		problems, noClaim = check.Run(log, paths)
+		var warnings []string
+		problems, warnings, noClaim = check.Run(log, paths, func(path string) (string, error) {
+			data, err := os.ReadFile(filepath.Join(dir, path))
+			return string(data), err
+		})
+		for _, warning := range warnings {
+			fmt.Fprintln(stdout, warning)
+		}
 	}
 	for _, problem := range problems {
 		fmt.Fprintln(stdout, problem)

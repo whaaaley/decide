@@ -7,14 +7,15 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/whaaaley/decide/src/claims"
 	"github.com/whaaaley/decide/src/decisions"
 	"github.com/whaaaley/decide/src/files"
 )
 
 var idPattern = regexp.MustCompile(`^D-\d{4}$`)
 
-// Lists every consistency problem in the log over the given project files, and the active decisions with no claim.
-func Run(log decisions.Log, paths []string) ([]string, []string) {
+// Lists every consistency problem in the log over the given project files, read through read, any pair of claims left undecided, and the active decisions with no claim.
+func Run(log decisions.Log, paths []string, read func(string) (string, error)) ([]string, []string, []string) {
 	var problems []string
 	byID := map[string][]decisions.Decision{}
 	for _, d := range log.Decisions {
@@ -37,7 +38,9 @@ func Run(log decisions.Log, paths []string) ([]string, []string) {
 			for _, path := range paths {
 				if files.Match(glob, path) {
 					matched = true
-					governed[d.ID] = append(governed[d.ID], path)
+					if !slices.Contains(governed[d.ID], path) {
+						governed[d.ID] = append(governed[d.ID], path)
+					}
 				}
 			}
 			if !matched {
@@ -72,16 +75,90 @@ func Run(log decisions.Log, paths []string) ([]string, []string) {
 		}
 	}
 
-	for i, a := range active {
-		for _, b := range active[i+1:] {
-			shared := intersect(governed[a.ID], governed[b.ID])
-			if len(shared) > 0 && claimsConflict(a, b) {
-				problems = append(problems, fmt.Sprintf("Conflict: %s and %s cannot both hold on %s", a.ID, b.ID, strings.Join(shared, ", ")))
+	compiled := map[string][]*claims.Claim{}
+	for _, d := range active {
+		for _, c := range d.Claims {
+			claim, err := claims.Compile(c)
+			if err != nil {
+				problems = append(problems, fmt.Sprintf("%s: %s %q does not compile: %v", d.ID, c.Op, c.Value, err))
+				continue
+			}
+			compiled[d.ID] = append(compiled[d.ID], claim)
+		}
+	}
+	conflicts, warnings := claimConflicts(active, compiled, governed)
+	problems = append(problems, conflicts...)
+	problems = append(problems, fileProblems(active, compiled, governed, read)...)
+	problems = append(problems, ruleConflicts(log.Keys, active, governed, paths)...)
+	return problems, warnings, noClaim
+}
+
+// Lists each required and forbidden claim pair of two active decisions that no text can satisfy together, compared only where every file the required claim governs is governed by the forbidden one, and warns of each pair the search leaves undecided.
+func claimConflicts(active []decisions.Decision, compiled map[string][]*claims.Claim, governed map[string][]string) ([]string, []string) {
+	var problems, warnings []string
+	for _, a := range active {
+		for _, b := range active {
+			if a.ID == b.ID || len(governed[a.ID]) == 0 || len(intersect(governed[a.ID], governed[b.ID])) != len(governed[a.ID]) {
+				continue
+			}
+			for _, required := range compiled[a.ID] {
+				if !required.Required() || required.Empty() {
+					continue
+				}
+				for _, forbidden := range compiled[b.ID] {
+					if forbidden.Required() {
+						continue
+					}
+					verdict, witness := claims.Contradiction(required, forbidden)
+					switch verdict {
+					case claims.Contradicts:
+						problems = append(problems, fmt.Sprintf("Conflict: %s and %s cannot both hold on %s: %s %s %q requires %q, which %s %s %q forbids", a.ID, b.ID, strings.Join(governed[a.ID], ", "), a.ID, required.Op, required.Value, witness, b.ID, forbidden.Op, forbidden.Value))
+					case claims.Undecided:
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.ID, b.ID))
+					}
+				}
 			}
 		}
 	}
-	problems = append(problems, ruleConflicts(log.Keys, active, governed, paths)...)
-	return problems, noClaim
+	return problems, warnings
+}
+
+// Tests each active decision's claims against the files it governs, reading each file once, and reports a required pattern no text can match.
+func fileProblems(active []decisions.Decision, compiled map[string][]*claims.Claim, governed map[string][]string, read func(string) (string, error)) []string {
+	var problems []string
+	texts := map[string]string{}
+	unreadable := map[string]bool{}
+	for _, d := range active {
+		for _, claim := range compiled[d.ID] {
+			if claim.Required() && claim.Empty() {
+				problems = append(problems, fmt.Sprintf("%s: %s %q can hold on no file", d.ID, claim.Op, claim.Value))
+			}
+			var holders []string
+			for _, path := range governed[d.ID] {
+				text, known := texts[path]
+				if !known && !unreadable[path] {
+					var err error
+					text, err = read(path)
+					if err != nil {
+						unreadable[path] = true
+						problems = append(problems, fmt.Sprintf("%s: cannot read: %v", path, err))
+					} else {
+						texts[path] = text
+					}
+				}
+				if !unreadable[path] && claim.Holds(text) {
+					holders = append(holders, path)
+				}
+			}
+			if claim.Required() && len(holders) == 0 {
+				problems = append(problems, fmt.Sprintf("%s: %s %q is held by no governed file", d.ID, claim.Op, claim.Value))
+			}
+			if !claim.Required() && len(holders) > 0 {
+				problems = append(problems, fmt.Sprintf("%s: %s %q is held by %s", d.ID, claim.Op, claim.Value, strings.Join(holders, ", ")))
+			}
+		}
+	}
+	return problems
 }
 
 // Reports a link naming no decision, or a decision that does not state the opposite link back.
@@ -130,19 +207,6 @@ func unlisted(rule decisions.Rule, key decisions.Key) []any {
 		}
 	}
 	return out
-}
-
-// Reports whether two decisions claim and deny the same text or pattern.
-func claimsConflict(a, b decisions.Decision) bool {
-	opposite := map[string]string{"contains": "not contains", "not contains": "contains", "matches": "not matches", "not matches": "matches"}
-	for _, x := range a.Claims {
-		for _, y := range b.Claims {
-			if y.Value == x.Value && y.Op == opposite[x.Op] {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 type ruled struct {
