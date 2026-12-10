@@ -31,12 +31,30 @@
   },
   "sagas": {
     "files": {
+      "chapters/try.toml": {
+        "file": [
+          {
+            "why": "used only by parity's release saga, which decide does not run",
+            "verdict": "project",
+            "behavior": "only parity's release saga runs a try step"
+          }
+        ]
+      },
       "sagas/decide.toml": {
         "file": [
           {
             "why": "decide's backbone saga, kept by decision D-0005",
             "verdict": "project",
             "behavior": "decide grows its own build through one backbone saga"
+          }
+        ]
+      },
+      "sagas/release.toml": {
+        "file": [
+          {
+            "why": "parity's release saga; decide releases through its publish saga",
+            "verdict": "project",
+            "behavior": "decide releases through publish alone"
           }
         ]
       }
